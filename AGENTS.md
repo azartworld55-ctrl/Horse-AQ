@@ -1,0 +1,50 @@
+# AGENTS.md — правила для агента (Horse-AQ)
+
+## Проект
+- Мод на лошадей для **Minecraft Bedrock Edition 26.x** (форматы `format_version` 1.26.x).
+- Скрипты: **TypeScript** → бандл `packs/behavior_pack/scripts/main.js`, только `@minecraft/server` 2.x и `@minecraft/server-ui` 2.x.
+- Никакого Java Edition (Forge, Fabric, NeoForge, Paper, Spigot, Java resource packs).
+
+## Структура
+- `src/` — исходники Script API (точка входа `src/main.ts`).
+- `packs/behavior_pack/` — BP: `manifest.json`, `entities/`, `items/`, `loot_tables/`, `scripts/main.js` (генерируется, не править вручную).
+- `packs/resource_pack/` — RP: `manifest.json`, `entity/`, `models/entity/`, `animations/`, `render_controllers/`, `textures/`, `sounds/`, `texts/`, `ui/`.
+- `models/` — `.bbmodel` / `.geo.json` для headless Blockbench MCP.
+- `tools/` — скрипты сборки и генерации (`build.mjs`, `validate.mjs`, `pack.py`, `gen_icons.py`, `gen_textures.py`, `convert_sounds.sh`).
+- `docs/reference/` — эталонные файлы `horse*` из `Mojang/bedrock-samples`. **Не копировать их в `packs/`**, ассеты ванилы не распространяем.
+- `docs/TOOLS_RESEARCH.md` — обзор инструментов; `docs/TOOLS_EXTRA.md` — чем закрыты минусы (BDS-тесты, превью моделей, ИИ-черновики, звуки без ffmpeg).
+- `.bds/` — кэш Bedrock Dedicated Server (в git не попадает); `bds-runner.json` — версия BDS.
+
+## Команды
+- `npm run typecheck` — проверка типов.
+- `npm run build` — сборка `src/main.ts` → `packs/behavior_pack/scripts/main.js`.
+- `npm run validate` — проверка JSON, манифестов, UUID, версий модулей.
+- `python3 tools/gen_breeds.py` — генерация 10 пород из `src/breeds.json` (сущности BP/RP, текстуры взрослых и детёнышей, render controller, строки .lang).
+- `python3 tools/gen_textures.py` — генерация текстур (масти, иконки) из эталона и процедурно.
+- `python3 tools/gen_icons.py` — иконки пакетов.
+- `npm run pack` — сборка `.mcaddon` в `dist/HorseAQ-<version>.mcaddon`.
+- `npm run test:game` — GameTest в настоящем BDS без экрана (`@bedrock-core/bds-runner`); пока тестов нет — «no tests found».
+- `python3 tools/wav_to_ogg.py <файл|папка> -o packs/resource_pack/sounds/horse_aq` — WAV → OGG Vorbis без ffmpeg (нужен `pip install soundfile numpy`).
+- `python3 tools/gen_image_ai.py "prompt" --out out/ai/x.png [--pixel 64]` — черновик картинки из Pollinations (без ключа).
+- `earshot make "a horse neighs" -o out/neigh.wav` — звук по описанию (есть `horse/neigh`, `horse/trot`); затем `wav_to_ogg.py`.
+
+## Правила работы
+1. Все UUID в манифестах уникальны; новые UUID генерировать `python3 -c "import uuid; print(uuid.uuid4())"`.
+2. Менять версию мода в обоих `manifest.json` (`header.version`), иначе Minecraft не увидит обновление пакета.
+3. Идентификаторы: `horse_aq:<name>` (namespace `horse_aq`).
+4. JSON — без комментариев и Trailing comma. Для проверки запускать `npm run validate`.
+5. Не добавлять в пакеты файлы из `docs/reference/`.
+6. Звуки — только OGG Vorbis (`.ogg`, mono 44.1 kHz), лицензия CC0/собственная. Генерация: `earshot make`, конвертация: `tools/wav_to_ogg.py` (soundfile, без ffmpeg).
+7. Модели — через MCP `blockbench-headless`; результат экспортировать в `packs/resource_pack/models/entity/*.geo.json`.
+8. Текстуры лошади: размер 64×64 (как `horse_v3`) или 128×128 (как `horse_v1`). Проверять совпадение UV с моделью.
+9. Скрипты не используют экспериментальные API без явного разрешения.
+10. Перед финалом: `npm run ci` (typecheck → build → validate → pack).
+11. Модели в облаке не рендерятся (`bbmodel_render` требует Vulkan). Для превью — `bbmodel_web_url`, Bedrock3DLab (браузер) или minecraft-entity-viewer на ПК с Edge; финальная проверка анимаций — только в игре/BDS.
+12. ИИ-картинки — только черновик-референс, в пакет идут после ручной пиксель-чистки.
+
+## Чек-лист «новая порода/масть»
+1. Текстура в `packs/resource_pack/textures/entity/horse/`.
+2. Строка в `packs/resource_pack/texts/en_US.lang` (и `ru_RU.lang`).
+3. Запись в клиентской сущности / render controller, если нужен новый вариант.
+4. Скрипт: выбор/наследование масти в `src/`.
+5. `npm run ci` и проверка в игре.

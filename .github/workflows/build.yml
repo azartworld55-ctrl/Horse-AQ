@@ -1,0 +1,60 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ffmpeg (for sound conversion)
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Install Pillow
+        run: python3 -m pip install --quiet pillow
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build script (esbuild)
+        run: npm run build
+
+      - name: Generate icons and textures
+        run: |
+          python3 tools/gen_icons.py
+          python3 tools/gen_textures.py
+
+      - name: Validate packs
+        run: npm run validate
+
+      - name: Pack .mcaddon
+        run: python3 tools/pack.py
+
+      - name: Upload .mcaddon artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HorseAQ-mcaddon
+          path: dist/*.mcaddon
+
+      - name: Attach to release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.mcaddon

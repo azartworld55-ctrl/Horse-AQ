@@ -1,0 +1,9 @@
+node_modules/
+dist/
+models/.bbmcp/
+__pycache__/
+*.pyc
+.DS_Store
+out/
+.bds/
+diagnostics/

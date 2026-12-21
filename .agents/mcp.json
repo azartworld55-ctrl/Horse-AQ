@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "blockbench-headless": {
+      "command": "npx",
+      "args": ["-y", "github:jasonjgardner/blockbench-mcp-plugin", "--root", "./models"]
+    },
+    "pixel-art": {
+      "command": "npx",
+      "args": ["-y", "simplepixelart-mcp"]
+    },
+    "imagegen": {
+      "command": "npx",
+      "args": ["-y", "github:BeaverNest/imagegen-mcp"]
+    },
+    "earshot": {
+      "command": "earshot",
+      "args": ["mcp"]
+    }
+  }
+}

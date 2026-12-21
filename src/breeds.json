@@ -1,0 +1,91 @@
+{
+  "breeds": [
+    {
+      "id": "arabian",
+      "name": { "ru": "Арабская", "en": "Arabian" },
+      "health": [18, 26],
+      "speed": [0.26, 0.34],
+      "jump": [0.6, 0.9],
+      "coat": { "hue": -0.02, "sat": 1.2, "val": 0.95 }
+    },
+    {
+      "id": "akhal_teke",
+      "name": { "ru": "Ахалтекинская", "en": "Akhal-Teke" },
+      "health": [18, 25],
+      "speed": [0.28, 0.35],
+      "jump": [0.55, 0.8],
+      "coat": { "hue": 0.04, "sat": 1.6, "val": 1.9 }
+    },
+    {
+      "id": "friesian",
+      "name": { "ru": "Фризская", "en": "Friesian" },
+      "health": [24, 32],
+      "speed": [0.18, 0.24],
+      "jump": [0.5, 0.7],
+      "coat": { "hue": 0.0, "sat": 0.12, "val": 0.42 }
+    },
+    {
+      "id": "shire",
+      "name": { "ru": "Шайр", "en": "Shire" },
+      "health": [32, 45],
+      "speed": [0.1, 0.15],
+      "jump": [0.4, 0.55],
+      "coat": { "hue": -0.02, "sat": 0.95, "val": 0.62 }
+    },
+    {
+      "id": "clydesdale",
+      "name": { "ru": "Клайдсдейл", "en": "Clydesdale" },
+      "health": [30, 42],
+      "speed": [0.11, 0.16],
+      "jump": [0.4, 0.55],
+      "coat": { "hue": 0.01, "sat": 1.35, "val": 1.25 }
+    },
+    {
+      "id": "mustang",
+      "name": { "ru": "Мустанг", "en": "Mustang" },
+      "health": [20, 28],
+      "speed": [0.18, 0.26],
+      "jump": [0.5, 0.75],
+      "coat": { "hue": 0.01, "sat": 0.65, "val": 1.05 }
+    },
+    {
+      "id": "appaloosa",
+      "name": { "ru": "Аппалуза", "en": "Appaloosa" },
+      "health": [18, 26],
+      "speed": [0.2, 0.28],
+      "jump": [0.5, 0.75],
+      "coat": {
+        "hue": 0.08,
+        "sat": 0.22,
+        "val": 2.6,
+        "pattern": "spots",
+        "density": 0.16,
+        "spot": { "hue": 0.07, "sat": 0.4, "val": 0.28 }
+      }
+    },
+    {
+      "id": "andalusian",
+      "name": { "ru": "Андалузская", "en": "Andalusian" },
+      "health": [22, 30],
+      "speed": [0.2, 0.27],
+      "jump": [0.65, 0.9],
+      "coat": { "hue": 0.0, "sat": 0.07, "val": 1.7, "pattern": "dapple", "density": 0.34 }
+    },
+    {
+      "id": "icelandic",
+      "name": { "ru": "Исландская", "en": "Icelandic" },
+      "health": [22, 30],
+      "speed": [0.16, 0.22],
+      "jump": [0.45, 0.6],
+      "coat": { "hue": 0.07, "sat": 0.9, "val": 1.75 }
+    },
+    {
+      "id": "haflinger",
+      "name": { "ru": "Хайфлингер", "en": "Haflinger" },
+      "health": [22, 30],
+      "speed": [0.15, 0.21],
+      "jump": [0.45, 0.65],
+      "coat": { "hue": -0.005, "sat": 1.6, "val": 1.35 }
+    }
+  ]
+}

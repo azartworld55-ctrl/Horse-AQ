@@ -1,0 +1,31 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Horse-AQ Behavior Pack",
+    "description": "Horses: breeds, coat genetics, mechanics, UI",
+    "uuid": "5f1c2a70-8d3e-4b7a-9c1d-0a2b3c4d5e01",
+    "version": [0, 2, 0],
+    "min_engine_version": [1, 26, 0]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "description": "Entities, items, loot tables",
+      "uuid": "5f1c2a70-8d3e-4b7a-9c1d-0a2b3c4d5e02",
+      "version": [0, 2, 0]
+    },
+    {
+      "type": "script",
+      "description": "Script API 2.x entry",
+      "language": "javascript",
+      "entry": "scripts/main.js",
+      "uuid": "5f1c2a70-8d3e-4b7a-9c1d-0a2b3c4d5e03",
+      "version": [0, 2, 0]
+    }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "2.0.0" },
+    { "module_name": "@minecraft/server-ui", "version": "2.0.0" },
+    { "uuid": "5f1c2a70-8d3e-4b7a-9c1d-0a2b3c4d5e11", "version": [0, 2, 0] }
+  ]
+}
