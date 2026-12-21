@@ -1,0 +1,21 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "hs:carriage",
+      "min_engine_version": "1.17.10",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/hs/carriage"
+      },
+      "geometry": {
+        "default": "geometry.hs_carriage"
+      },
+      "render_controllers": [
+        "controller.render.hs_utility"
+      ]
+    }
+  }
+}

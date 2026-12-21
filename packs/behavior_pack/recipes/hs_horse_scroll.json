@@ -1,0 +1,29 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "hs:horse_scroll"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "paper"
+      },
+      {
+        "item": "paper"
+      },
+      {
+        "item": "feather"
+      }
+    ],
+    "unlock": {
+      "context": "AlwaysUnlocked"
+    },
+    "result": {
+      "item": "hs:horse_scroll",
+      "count": 1
+    }
+  }
+}

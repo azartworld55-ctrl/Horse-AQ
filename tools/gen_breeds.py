@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
-"""Generates the 10 Horse-AQ breeds from src/breeds.json.
+"""Generates all Horse-AQ (hs) v1.0 data-driven assets.
 
-Outputs:
-- packs/behavior_pack/entities/horse_aq_<id>.json   (behavior entity)
-- packs/resource_pack/entity/horse_aq_<id>.entity.json (client entity)
-- packs/resource_pack/render_controllers/horse_aq.render_controllers.json
-- packs/resource_pack/textures/entity/horse_aq/<id>.png (64x64 adult coat)
-- packs/resource_pack/textures/entity/horse_aq/<id>_baby.png (64x64 foal coat)
-- name lines in packs/*/texts/{en_US,ru_RU}.lang
+Outputs (packs/behavior_pack unless said):
+- entities/hs_<breed>.json (14 breeds: 10 + 4 mythical)
+- entity/hs_<breed>.entity.json, render_controllers, textures (adult + baby)
+- entities/hs_npc_*.json, entity/hs_npc_*.entity.json
+- entities/hs_cart.json / hs_carriage.json / hs_plow.json + models + textures
+- items/hs_*.json + textures/items + textures/item_texture.json
+- blocks/hs_*.json + textures/blocks + textures/terrain_texture.json + loot_tables/blocks
+- recipes/hs_*.json
+- texts/{ru_RU,en_US}.lang in both packs
 
 Run: python3 tools/gen_breeds.py
 """
 import colorsys
 import json
 import pathlib
+import shutil
 
 from PIL import Image
 
@@ -23,18 +26,134 @@ REF = ROOT / "docs/reference/resource_pack/textures/entity/horse2/horse_brown.pn
 BABY_REF = ROOT / "docs/reference/resource_pack/textures/entity/horse2/horse_brown_baby.png"
 BP = ROOT / "packs/behavior_pack"
 RP = ROOT / "packs/resource_pack"
-TEX_OUT = RP / "textures/entity/horse_aq"
-NS = "horse_aq"
+TEX_OUT = RP / "textures/entity/hs"
+NS = "hs"
 
+
+def dump(path: pathlib.Path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def clean_dir(path: pathlib.Path):
+    if path.exists():
+        shutil.rmtree(path)
+    path.mkdir(parents=True, exist_ok=True)
+
+
+# --------------------------------------------------------------------------
+# Entities: breeds
+# --------------------------------------------------------------------------
 
 def versioned_range(values):
     lo, hi = values
     return {"range_min": lo, "range_max": hi}
 
 
+TAME_FOODS = [
+    {"item": "wheat", "temper_mod": 3},
+    {"item": "sugar", "temper_mod": 3},
+    {"item": "apple", "temper_mod": 3},
+    {"item": "carrot", "temper_mod": 3},
+    {"item": "bread", "temper_mod": 3},
+    {"item": "golden_carrot", "temper_mod": 5},
+    {"item": "golden_apple", "temper_mod": 10},
+    {"item": "appleenchanted", "temper_mod": 10},
+    {"item": "hs:oats", "temper_mod": 3},
+    {"item": "hs:clover", "temper_mod": 4},
+    {"item": "hs:sweet_carrot", "temper_mod": 5},
+    {"item": "hs:oat_sheaf", "temper_mod": 6},
+    {"item": "hs:oat_mash", "temper_mod": 8},
+    {"item": "hs:sugar_cube", "temper_mod": 5},
+]
+
+
 def entity_json(breed):
     ident = f"{NS}:{breed['id']}"
     g = f"{NS}:"
+    scale = breed.get("scale", 1.0)
+    base = {
+        "minecraft:is_hidden_when_invisible": {},
+        "minecraft:ambient_sound_interval": {
+            "event_name": "ambient",
+            "event_names": [{"condition": "query.is_baby", "event_name": "ambient.baby"}],
+            "range": 16.0,
+            "value": 12.0,
+        },
+        "minecraft:type_family": {"family": ["horse", "mob", NS + "_horse"]},
+        "minecraft:scale": {"value": scale},
+        "minecraft:collision_box": {"width": 1.4, "height": 1.6},
+        "minecraft:breathable": {"total_supply": 15, "suffocate_time": 0},
+        "minecraft:health": {"value": versioned_range(breed["health"])},
+        "minecraft:movement": {"value": versioned_range(breed["speed"])},
+        "minecraft:horse.jump_strength": {"value": versioned_range(breed["jump"])},
+        "minecraft:physics": {},
+        "minecraft:pushable": {"is_pushable": True, "is_pushable_by_piston": True},
+        "minecraft:navigation.walk": {
+            "can_path_over_water": True,
+            "avoid_water": True,
+            "avoid_damage_blocks": True,
+            "can_walk": True,
+            "can_breach": True,
+            "can_sink": False,
+        },
+        "minecraft:movement.basic": {},
+        "minecraft:jump.static": {},
+        "minecraft:nameable": {},
+        "minecraft:spawn_egg_interaction": {},
+        "minecraft:leashable": {"presets": []},
+        "minecraft:balloonable": {},
+        "minecraft:despawn": {"despawn_from_distance": {}},
+        "minecraft:behavior.float": {"priority": 0, "chance_per_tick_to_float": 0.0},
+        "minecraft:buoyant": {
+            "base_buoyancy": 1.0,
+            "apply_gravity": False,
+            "liquid_blocks": ["minecraft:water", "minecraft:flowing_water"],
+        },
+        "minecraft:behavior.panic": {"priority": 3, "speed_multiplier": 1.2},
+        "minecraft:behavior.tempt": {"priority": 5, "speed_multiplier": 1.2, "items": ["golden_apple", "golden_carrot", "hs:oat_mash"]},
+        "minecraft:behavior.random_stroll": {"priority": 6, "speed_multiplier": 0.7},
+        "minecraft:behavior.look_at_player": {"priority": 7, "look_distance": 6.0, "probability": 0.02},
+        "minecraft:behavior.random_look_around": {"priority": 8},
+        "minecraft:conditional_bandwidth_optimization": {},
+        "minecraft:equippable": {
+            "slots": [
+                {
+                    "slot": 0,
+                    "item": "saddle",
+                    "accepted_items": ["saddle", "hs:saddle_race", "hs:saddle_battle", "hs:saddle_pack", "hs:saddle_royal"],
+                    "on_equip": {"event": g + "saddled"},
+                    "on_unequip": {"event": g + "unsaddled"},
+                },
+                {
+                    "slot": 1,
+                    "item": "horsearmoriron",
+                    "accepted_items": [
+                        "horsearmorleather",
+                        "horsearmoriron",
+                        "horsearmorgold",
+                        "horsearmordiamond",
+                        "minecraft:copper_horse_armor",
+                        "minecraft:netherite_horse_armor",
+                        "hs:copper_horse_armor",
+                        "hs:emerald_horse_armor",
+                        "hs:netherite_horse_armor",
+                    ],
+                },
+            ]
+        },
+        "minecraft:offspring": {
+            "inherit_tamed": False,
+            "parent_centric_attribute_blending": ["minecraft:health", "minecraft:movement", "minecraft:horse.jump_strength"],
+            "offspring_pairs": {ident: ident},
+            "mutation_factor": {"extra_variant": 0.0, "variant": 0.0},
+            "mutation_strategy": "random",
+            "random_variant_mutation_interval": [0, 0],
+            "random_extra_variant_mutation_interval": [0, 0],
+        },
+    }
+    if breed.get("perk") == "fire":
+        base["minecraft:fire_immune"] = {}
     return {
         "format_version": "1.26.0",
         "minecraft:entity": {
@@ -53,62 +172,47 @@ def entity_json(breed):
                         "feed_items": [
                             {"item": "wheat", "growth": 0.016667},
                             {"item": "sugar", "growth": 0.025},
-                            {"item": "hay_block", "growth": 0.15},
                             {"item": "apple", "growth": 0.05},
                             {"item": "carrot", "growth": 0.05},
                             {"item": "golden_carrot", "growth": 0.05},
                             {"item": "golden_apple", "growth": 0.2},
-                            {"item": "appleEnchanted", "growth": 0.2},
+                            {"item": "hs:oats", "growth": 0.05},
+                            {"item": "hs:clover", "growth": 0.05},
+                            {"item": "hs:sweet_carrot", "growth": 0.08},
+                            {"item": "hs:oat_sheaf", "growth": 0.15},
+                            {"item": "hs:oat_mash", "growth": 0.2},
                         ],
                         "grow_up": {"event": g + "grow_up", "target": "self"},
                     },
                     "minecraft:behavior.follow_parent": {"priority": 4, "speed_multiplier": 1.0},
-                    "minecraft:collision_box": {"width": 1.96, "height": 2.24},
                 },
                 g + "adult": {
-                    "minecraft:collision_box": {"width": 1.4, "height": 1.6},
                     "minecraft:experience_reward": {
                         "on_bred": "Math.Random(1,7)",
                         "on_death": "query.last_hit_by_player ? Math.Random(1,3) : 0",
                     },
                     "minecraft:loot": {"table": "loot_tables/entities/horse.json"},
-                    "minecraft:behavior.run_around_like_crazy": {"priority": 1, "speed_multiplier": 1.2},
                     "minecraft:behavior.breed": {"priority": 2, "speed_multiplier": 1.0},
                 },
                 g + "wild": {
                     "minecraft:rideable": {
                         "seat_count": 1,
-                        "family_types": ["player", "baby_undead"],
+                        "family_types": ["player"],
                         "interact_text": "action.interact.mount",
                         "seats": [{"position": [0.0, 1.1, -0.2]}],
                     },
-                    "minecraft:behavior.mount_pathing": {
-                        "priority": 2,
-                        "speed_multiplier": 1.5,
-                        "target_dist": 0.0,
-                        "track_target": True,
-                    },
+                    "minecraft:behavior.mount_pathing": {"priority": 2, "speed_multiplier": 1.5, "target_dist": 0.0, "track_target": True},
                     "minecraft:tamemount": {
                         "min_temper": 0,
                         "max_temper": 100,
                         "feed_text": "action.interact.feed",
                         "ride_text": "action.interact.mount",
-                        "feed_items": [
-                            {"item": "wheat", "temper_mod": 3},
-                            {"item": "sugar", "temper_mod": 3},
-                            {"item": "apple", "temper_mod": 3},
-                            {"item": "carrot", "temper_mod": 3},
-                            {"item": "golden_carrot", "temper_mod": 5},
-                            {"item": "golden_apple", "temper_mod": 10},
-                            {"item": "appleenchanted", "temper_mod": 10},
-                        ],
+                        "feed_items": TAME_FOODS,
                         "auto_reject_items": [
                             {"item": "horsearmorleather"},
                             {"item": "horsearmoriron"},
                             {"item": "horsearmorgold"},
                             {"item": "horsearmordiamond"},
-                            {"item": "minecraft:copper_horse_armor"},
-                            {"item": "minecraft:netherite_horse_armor"},
                             {"item": "saddle"},
                         ],
                         "tame_event": {"event": g + "on_tame", "target": "self"},
@@ -116,37 +220,14 @@ def entity_json(breed):
                 },
                 g + "tamed": {
                     "minecraft:is_tamed": {},
-                    "minecraft:rideable": {
-                        "seat_count": 1,
-                        "crouching_skip_interact": True,
-                        "family_types": ["player"],
-                        "interact_text": "action.interact.ride.horse",
-                        "seats": [{"position": [0.0, 1.1, -0.2]}],
-                    },
                     "minecraft:interact": {
                         "interactions": [
                             {
                                 "on_interact": {
                                     "filters": {
                                         "all_of": [
-                                            {
-                                                "test": "has_equipment_tag",
-                                                "subject": "self",
-                                                "domain": "inventory",
-                                                "operator": "not",
-                                                "value": "minecraft:horse_armor",
-                                            },
-                                            {
-                                                "test": "has_equipment_tag",
-                                                "subject": "player",
-                                                "domain": "hand",
-                                                "value": "minecraft:horse_armor",
-                                            },
-                                            {
-                                                "test": "is_sneak_held",
-                                                "subject": "other",
-                                                "value": False,
-                                            },
+                                            {"test": "has_equipment_tag", "subject": "self", "domain": "inventory", "operator": "not", "value": "minecraft:horse_armor"},
+                                            {"test": "has_equipment_tag", "subject": "player", "domain": "hand", "value": "minecraft:horse_armor"},
                                         ]
                                     },
                                     "target": "self",
@@ -159,61 +240,8 @@ def entity_json(breed):
                                 "on_interact": {
                                     "filters": {
                                         "all_of": [
-                                            {
-                                                "test": "rider_count",
-                                                "subject": "self",
-                                                "operator": "equals",
-                                                "value": 0,
-                                            },
-                                            {
-                                                "test": "has_equipment_tag",
-                                                "subject": "self",
-                                                "domain": "inventory",
-                                                "value": "minecraft:horse_armor",
-                                            },
-                                            {
-                                                "test": "has_equipment",
-                                                "subject": "other",
-                                                "domain": "hand",
-                                                "value": "shears",
-                                            },
-                                            {
-                                                "test": "is_sneak_held",
-                                                "subject": "other",
-                                                "value": False,
-                                            },
-                                        ]
-                                    }
-                                },
-                                "hurt_item": 1,
-                                "drop_item_slot": "1",
-                                "drop_item_y_offset": 1.1,
-                                "interact_text": "action.interact.removehorsearmor",
-                                "play_sounds": ["armor.unequip_generic"],
-                                "vibration": "shear",
-                            },
-                            {
-                                "on_interact": {
-                                    "filters": {
-                                        "all_of": [
-                                            {
-                                                "test": "has_equipment",
-                                                "subject": "self",
-                                                "domain": "inventory",
-                                                "operator": "not",
-                                                "value": "saddle",
-                                            },
-                                            {
-                                                "test": "has_equipment",
-                                                "subject": "other",
-                                                "domain": "hand",
-                                                "value": "saddle",
-                                            },
-                                            {
-                                                "test": "is_sneak_held",
-                                                "subject": "other",
-                                                "value": False,
-                                            },
+                                            {"test": "has_equipment", "subject": "self", "domain": "inventory", "operator": "not", "value": "saddle"},
+                                            {"test": "has_equipment", "subject": "player", "domain": "hand", "value": "saddle"},
                                         ]
                                     },
                                     "target": "self",
@@ -221,50 +249,20 @@ def entity_json(breed):
                                 "equip_item_slot": "0",
                                 "interact_text": "action.interact.saddle",
                             },
-                            {
-                                "on_interact": {
-                                    "filters": {
-                                        "all_of": [
-                                            {
-                                                "test": "rider_count",
-                                                "subject": "self",
-                                                "operator": "equals",
-                                                "value": 0,
-                                            },
-                                            {
-                                                "test": "has_equipment",
-                                                "subject": "self",
-                                                "domain": "inventory",
-                                                "value": "saddle",
-                                            },
-                                            {
-                                                "test": "has_equipment",
-                                                "subject": "other",
-                                                "domain": "hand",
-                                                "value": "shears",
-                                            },
-                                            {
-                                                "test": "is_sneak_held",
-                                                "subject": "other",
-                                                "value": False,
-                                            },
-                                        ]
-                                    }
-                                },
-                                "hurt_item": 1,
-                                "drop_item_slot": "0",
-                                "drop_item_y_offset": 1.1,
-                                "interact_text": "action.interact.removesaddle",
-                                "play_sounds": ["unsaddle"],
-                                "vibration": "shear",
-                            },
                         ]
+                    },
+                    "minecraft:rideable": {
+                        "seat_count": 1,
+                        "crouching_skip_interact": True,
+                        "family_types": ["player"],
+                        "interact_text": "action.interact.ride.horse",
+                        "seats": [{"position": [0.0, 1.1, -0.2]}],
                     },
                     "minecraft:inventory": {"inventory_size": 2, "container_type": "horse"},
                     "minecraft:breedable": {
                         "require_tame": True,
                         "breeds_with": {ident: {}},
-                        "breed_items": ["golden_carrot", "golden_apple", "appleEnchanted"],
+                        "breed_items": ["golden_carrot", "golden_apple", "appleEnchanted", "hs:oat_mash", "hs:sugar_cube", "hs:sweet_carrot"],
                     },
                 },
                 g + "saddled": {
@@ -279,145 +277,13 @@ def entity_json(breed):
                 g + "mark_white_dots": {"minecraft:mark_variant": {"value": 3}},
                 g + "mark_black_dots": {"minecraft:mark_variant": {"value": 4}},
             },
-            "components": {
-                "minecraft:is_hidden_when_invisible": {},
-                "minecraft:ambient_sound_interval": {
-                    "event_name": "ambient",
-                    "event_names": [
-                        {"condition": "query.is_baby", "event_name": "ambient.baby"}
-                    ],
-                    "range": 16.0,
-                    "value": 12.0,
-                },
-                "minecraft:equippable": {
-                    "slots": [
-                        {
-                            "slot": 0,
-                            "item": "saddle",
-                            "accepted_items": ["saddle"],
-                            "on_equip": {"event": g + "saddled"},
-                            "on_unequip": {"event": g + "unsaddled"},
-                        },
-                        {
-                            "slot": 1,
-                            "item": "horsearmoriron",
-                            "accepted_items": [
-                                "horsearmorleather",
-                                "horsearmoriron",
-                                "horsearmorgold",
-                                "horsearmordiamond",
-                                "minecraft:copper_horse_armor",
-                                "minecraft:netherite_horse_armor",
-                            ],
-                        },
-                    ]
-                },
-                "minecraft:type_family": {"family": ["horse", "mob", NS + "_horse"]},
-                "minecraft:collision_box": {"width": 1.4, "height": 1.6},
-                "minecraft:breathable": {"total_supply": 15, "suffocate_time": 0},
-                "minecraft:health": {"value": versioned_range(breed["health"])},
-                "minecraft:hurt_on_condition": {
-                    "damage_conditions": [
-                        {
-                            "filters": {"test": "in_lava", "subject": "self"},
-                            "cause": "lava",
-                            "damage_per_tick": 4,
-                        }
-                    ]
-                },
-                "minecraft:movement": {"value": versioned_range(breed["speed"])},
-                "minecraft:navigation.walk": {
-                    "can_path_over_water": True,
-                    "avoid_water": True,
-                    "avoid_damage_blocks": True,
-                    "using_door_annotation": True,
-                },
-                "minecraft:movement.basic": {},
-                "minecraft:jump.static": {},
-                "minecraft:nameable": {},
-                "minecraft:offspring": {
-                    "inherit_tamed": False,
-                    "parent_centric_attribute_blending": [
-                        "minecraft:health",
-                        "minecraft:movement",
-                        "minecraft:horse.jump_strength",
-                    ],
-                    "offspring_pairs": {ident: ident},
-                    "mutation_factor": {"extra_variant": 0.0, "variant": 0.0},
-                    "mutation_strategy": "random",
-                    "random_variant_mutation_interval": [0, 0],
-                    "random_extra_variant_mutation_interval": [0, 0],
-                },
-                "minecraft:spawn_egg_interaction": {},
-                "minecraft:horse.jump_strength": {"value": versioned_range(breed["jump"])},
-                "minecraft:leashable": {
-                    "presets": [
-                        {
-                            "filter": {
-                                "test": "is_family",
-                                "subject": "other",
-                                "value": "happy_ghast",
-                            },
-                            "spring_type": "quad_dampened",
-                        }
-                    ]
-                },
-                "minecraft:balloonable": {},
-                "minecraft:healable": {
-                    "items": [
-                        {"item": "wheat", "heal_amount": 2},
-                        {"item": "sugar", "heal_amount": 1},
-                        {"item": "hay_block", "heal_amount": 20},
-                        {"item": "apple", "heal_amount": 3},
-                        {"item": "carrot", "heal_amount": 3},
-                        {"item": "golden_carrot", "heal_amount": 4},
-                        {"item": "golden_apple", "heal_amount": 10},
-                        {"item": "enchanted_golden_apple", "heal_amount": 10},
-                    ]
-                },
-                "minecraft:despawn": {"despawn_from_distance": {}},
-                "minecraft:behavior.float": {
-                    "priority": 0,
-                    "chance_per_tick_to_float": 0.0,
-                    "time_under_water_to_dismount_passengers": 2.0,
-                },
-                "minecraft:buoyant": {
-                    "base_buoyancy": 1.0,
-                    "apply_gravity": False,
-                    "liquid_blocks": [
-                        "minecraft:water",
-                        "minecraft:flowing_water",
-                        "minecraft:lava",
-                        "minecraft:flowing_lava",
-                    ],
-                },
-                "minecraft:behavior.panic": {"priority": 3, "speed_multiplier": 1.2},
-                "minecraft:behavior.tempt": {
-                    "priority": 5,
-                    "speed_multiplier": 1.2,
-                    "items": ["golden_apple", "appleEnchanted", "golden_carrot"],
-                },
-                "minecraft:behavior.random_stroll": {"priority": 6, "speed_multiplier": 0.7},
-                "minecraft:behavior.look_at_player": {
-                    "priority": 7,
-                    "look_distance": 6.0,
-                    "probability": 0.02,
-                },
-                "minecraft:behavior.random_look_around": {"priority": 8},
-                "minecraft:physics": {},
-                "minecraft:conditional_bandwidth_optimization": {},
-            },
+            "components": base,
             "events": {
                 "minecraft:entity_spawned": {
                     "sequence": [
                         {
                             "randomize": [
-                                {
-                                    "weight": 36,
-                                    "add": {
-                                        "component_groups": [g + "adult", g + "wild"]
-                                    },
-                                },
+                                {"weight": 36, "add": {"component_groups": [g + "adult", g + "wild"]}},
                                 {"weight": 9, "add": {"component_groups": [g + "baby"]}},
                             ]
                         },
@@ -443,10 +309,7 @@ def entity_json(breed):
                     "remove": {"component_groups": [g + "baby"]},
                     "add": {"component_groups": [g + "adult", g + "wild"]},
                 },
-                g + "saddled": {
-                    "add": {"component_groups": [g + "saddled"]},
-                    "play_sound": {"sound": "saddle"},
-                },
+                g + "saddled": {"add": {"component_groups": [g + "saddled"]}, "play_sound": {"sound": "saddle"}},
                 g + "unsaddled": {"remove": {"component_groups": [g + "saddled"]}},
             },
         },
@@ -504,10 +367,7 @@ def client_entity_json(breed):
                     "armor_copper": f"{horse2}/armor/horse_armor_copper",
                     "armor_netherite": f"{horse2}/armor/horse_armor_netherite",
                 },
-                "geometry": {
-                    "default": "geometry.horse.v3",
-                    "baby": "geometry.horse.baby",
-                },
+                "geometry": {"default": "geometry.horse.v3", "baby": "geometry.horse.baby"},
                 "animations": {
                     "baby_transform": "animation.horse.v3.baby_transform",
                     "walk": "animation.horse.v3.walk",
@@ -517,7 +377,7 @@ def client_entity_json(breed):
                     "look_at_player": "animation.horse.v3.look_at_player",
                 },
                 "scripts": CLIENT_SCRIPTS,
-                "render_controllers": ["controller.render.horse_aq"],
+                "render_controllers": ["controller.render.horse_hs"],
                 "spawn_egg": {"texture": "spawn_egg_horse"},
             }
         },
@@ -528,7 +388,7 @@ def render_controller_json():
     return {
         "format_version": "1.8.0",
         "render_controllers": {
-            "controller.render.horse_aq": {
+            "controller.render.horse_hs": {
                 "part_visibility": [
                     {"Saddle": "query.is_saddled"},
                     {"Bit*": "query.is_saddled"},
@@ -577,10 +437,19 @@ def render_controller_json():
                     "b": "variable.armor_texture_slot ? query.armor_color_slot(4, 2) : this",
                     "a": "variable.armor_texture_slot ? query.armor_color_slot(4, 3) : this",
                 },
-            }
+            },
+            "controller.render.hs_utility": {
+                "geometry": "Geometry.default",
+                "materials": [{"*": "Material.default"}],
+                "textures": ["Texture.default"],
+            },
         },
     }
 
+
+# --------------------------------------------------------------------------
+# Textures: coats
+# --------------------------------------------------------------------------
 
 def hsv_shift(r, g, b, hue=0.0, sat=1.0, val=1.0):
     hh, ss, vv = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
@@ -614,9 +483,7 @@ def make_coat(src, breed, seed):
             rr, gg, bb = hsv_shift(r, g, b, hue, sat, val)
             if pattern == "spots" and spot:
                 if _hash(x // 2, y // 2, seed) < density:
-                    rr, gg, bb = hsv_shift(
-                        r, g, b, spot.get("hue", 0.0), spot.get("sat", 1.0), spot.get("val", 1.0)
-                    )
+                    rr, gg, bb = hsv_shift(r, g, b, spot.get("hue", 0.0), spot.get("sat", 1.0), spot.get("val", 1.0))
             elif pattern == "dapple":
                 n = _hash(x, y, seed)
                 if n < density:
@@ -627,77 +494,641 @@ def make_coat(src, breed, seed):
     return img
 
 
-def update_lang(path, breeds):
-    prefix_entity = f"entity.{NS}."
-    prefix_egg = f"item.spawn_egg.entity.{NS}."
-    lines = []
-    if path.is_file():
-        for line in path.read_text(encoding="utf-8").splitlines():
-            if line.startswith(prefix_entity) or line.startswith(prefix_egg):
-                continue
-            lines.append(line)
-    for br in breeds:
-        ident = f"{NS}:{br['id']}"
-        ru = br["name"]["ru"]
-        en = br["name"]["en"]
-        is_ru = path.name.startswith("ru_")
-        if is_ru:
-            lines.append(f"entity.{ident}.name={ru}")
-            lines.append(f"item.spawn_egg.entity.{ident}.name=Яйцо призыва: {ru}")
-        else:
-            lines.append(f"entity.{ident}.name={en}")
-            lines.append(f"item.spawn_egg.entity.{ident}.name=Spawn Egg: {en}")
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return path
+# --------------------------------------------------------------------------
+# Pixel icons
+# --------------------------------------------------------------------------
 
+def hex_rgb(h):
+    h = h.lstrip("#")
+    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+
+
+def new_icon():
+    return Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+
+
+def put(px, x, y, c):
+    if 0 <= x < 16 and 0 <= y < 16:
+        px[x, y] = (c[0], c[1], c[2], 255)
+
+
+def rect(px, x0, y0, x1, y1, c):
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            put(px, x, y, c)
+
+
+def make_icon(kind, main, accent, extra=None):
+    img = new_icon()
+    px = img.load()
+    m = hex_rgb(main)
+    a = hex_rgb(accent)
+    e = hex_rgb(extra) if extra else m
+    if kind == "grain":  # oats: stalk with seeds
+        for i in range(3, 14):
+            put(px, 8, i, a)
+        for y in (4, 7, 10):
+            put(px, 7, y, m); put(px, 9, y - 1, m); put(px, 6, y - 1, m); put(px, 10, y, m)
+    elif kind == "leaf":  # clover
+        for cx, cy in ((6, 6), (10, 6), (6, 10), (10, 10)):
+            rect(px, cx - 2, cy - 2, cx + 1, cy + 1, m)
+        rect(px, 8, 8, 8, 14, a)
+    elif kind == "root":  # carrot
+        for i in range(4, 13):
+            put(px, i, 15 - i, m); put(px, i + 1, 15 - i, m)
+        put(px, 4, 3, a); put(px, 5, 2, a); put(px, 6, 2, a); put(px, 12, 3, a)
+    elif kind == "bale":
+        rect(px, 2, 4, 13, 12, m)
+        for x in (5, 8, 11):
+            rect(px, x, 4, x, 12, a)
+        rect(px, 2, 4, 13, 5, e)
+    elif kind == "bowl":
+        rect(px, 3, 8, 12, 9, a); rect(px, 4, 10, 11, 11, a); rect(px, 5, 12, 10, 13, a)
+        rect(px, 4, 6, 11, 7, m); put(px, 6, 5, m); put(px, 9, 5, m)
+    elif kind == "cube":
+        rect(px, 4, 4, 11, 11, m); rect(px, 4, 4, 11, 5, e); rect(px, 4, 11, 11, 11, a)
+    elif kind == "whip":
+        for i in range(2, 14):
+            put(px, i, 15 - i, a); put(px, i + 1, 15 - i, a)
+        rect(px, 2, 11, 4, 14, m)
+        for y in (2, 3, 4):
+            put(px, 14, y, e)
+    elif kind == "rope":
+        pts = [(8, 2), (11, 3), (13, 6), (13, 9), (11, 12), (8, 13), (5, 12), (3, 9), (3, 6), (5, 3)]
+        for (x, y) in pts:
+            rect(px, x - 1, y - 1, x, y, m)
+        put(px, 7, 14, a); put(px, 9, 14, a)
+    elif kind == "horn":
+        for y in range(2, 14):
+            w = 2 + (y - 2) // 4
+            rect(px, 8 - w, y, 8 + w, y, m)
+        rect(px, 4, 11, 11, 13, a)
+        put(px, 8, 2, e); put(px, 7, 3, e)
+    elif kind == "scroll":
+        rect(px, 3, 3, 12, 13, m)
+        for y in (5, 7, 9, 11):
+            rect(px, 5, y, 10, y, a)
+        rect(px, 3, 2, 12, 3, e); rect(px, 3, 13, 12, 14, e)
+    elif kind == "saddle":
+        rect(px, 2, 4, 13, 6, m); rect(px, 4, 2, 11, 3, m)
+        rect(px, 3, 7, 5, 12, m); rect(px, 10, 7, 12, 12, m)
+        rect(px, 6, 8, 9, 10, a); rect(px, 1, 13, 14, 14, a)
+    elif kind == "horseshoe":
+        for (x, y) in [(4, 3), (5, 2), (6, 2), (9, 2), (10, 2), (11, 3), (3, 4), (3, 5), (3, 6), (3, 7), (3, 8), (4, 9), (5, 10), (12, 4), (12, 5), (12, 6), (12, 7), (12, 8), (11, 9), (10, 10), (6, 11), (7, 11), (8, 11), (9, 11)]:
+            put(px, x, y, m); put(px, x + (1 if x < 8 else 0), y, m)
+        for (x, y) in [(3, 4), (12, 4), (5, 11), (10, 11)]:
+            put(px, x, y, a)
+    elif kind == "cloth":
+        rect(px, 2, 3, 13, 13, m)
+        for y in range(3, 14, 2):
+            for x in range(2, 14, 2):
+                put(px, x, y, a)
+        rect(px, 2, 3, 13, 4, e); rect(px, 2, 12, 13, 13, e)
+    elif kind == "armor":
+        rect(px, 4, 2, 11, 5, m); rect(px, 2, 4, 4, 8, m); rect(px, 11, 4, 13, 8, m)
+        rect(px, 5, 6, 10, 13, m); rect(px, 7, 8, 8, 12, a); rect(px, 5, 13, 10, 14, a)
+    elif kind == "lamp":
+        rect(px, 5, 2, 10, 3, a); rect(px, 4, 4, 11, 11, m)
+        rect(px, 6, 6, 9, 9, e); rect(px, 5, 12, 10, 13, a)
+    elif kind == "cart":
+        rect(px, 2, 5, 13, 9, m); rect(px, 2, 5, 13, 6, a)
+        rect(px, 4, 10, 6, 12, a); rect(px, 9, 10, 11, 12, a)
+        rect(px, 7, 2, 8, 4, e)
+    elif kind == "plank":
+        rect(px, 2, 4, 13, 11, m)
+        for y in (6, 8, 10):
+            rect(px, 2, y, 13, y, a)
+    elif kind == "trough":
+        rect(px, 1, 6, 14, 7, m); rect(px, 2, 8, 13, 10, a); rect(px, 1, 11, 14, 12, m)
+        rect(px, 5, 5, 10, 6, e)
+    elif kind == "post":
+        rect(px, 7, 4, 8, 14, m); rect(px, 2, 5, 13, 6, a); rect(px, 3, 7, 12, 7, e)
+    elif kind == "gate":
+        rect(px, 2, 4, 13, 5, m); rect(px, 2, 10, 13, 11, m)
+        rect(px, 3, 4, 4, 14, a); rect(px, 11, 4, 12, 14, a)
+        for x in (7, 8):
+            rect(px, x, 5, x, 10, a)
+    elif kind == "rack":
+        rect(px, 2, 3, 13, 4, m); rect(px, 3, 4, 4, 14, a); rect(px, 11, 4, 12, 14, a)
+        rect(px, 5, 5, 10, 8, e); rect(px, 5, 9, 10, 10, m)
+    elif kind == "salt":
+        rect(px, 3, 5, 12, 12, m); rect(px, 4, 3, 11, 4, e)
+        for (x, y) in ((5, 7), (9, 6), (7, 9), (11, 9), (5, 10)):
+            put(px, x, y, a)
+    elif kind == "ingot":
+        rect(px, 3, 6, 12, 10, m); rect(px, 4, 5, 11, 5, e); rect(px, 3, 10, 12, 11, a)
+        rect(px, 5, 7, 10, 7, e)
+    elif kind == "bottle":
+        rect(px, 6, 2, 9, 4, e); rect(px, 5, 5, 10, 12, m); rect(px, 6, 7, 9, 11, a)
+    else:
+        rect(px, 3, 3, 12, 12, m); rect(px, 5, 5, 10, 10, a)
+    return img
+
+
+# --------------------------------------------------------------------------
+# Items / blocks / recipes definitions
+# --------------------------------------------------------------------------
+
+VELTRAP_COLORS = [
+    ("white", "Белый", "#f2f2f2"), ("orange", "Оранжевый", "#f0882a"), ("magenta", "Пурпурный", "#c74fbf"),
+    ("light_blue", "Голубой", "#5ab8e8"), ("yellow", "Жёлтый", "#f2d94a"), ("lime", "Лаймовый", "#7ad64a"),
+    ("pink", "Розовый", "#f29ab8"), ("gray", "Серый", "#5a5d62"), ("light_gray", "Светло-серый", "#a6a6ad"),
+    ("cyan", "Бирюзовый", "#2a9a9a"), ("purple", "Фиолетовый", "#7a3fc0"), ("blue", "Синий", "#3a4ec7"),
+    ("brown", "Коричневый", "#7a5230"), ("green", "Зелёный", "#3f7a2f"), ("red", "Красный", "#c03636"),
+    ("black", "Чёрный", "#232323"),
+]
+
+# (id, ru, en, category, icon kind, main, accent, extra)
+ITEMS = [
+    ("oats", "Овёс", "Oats", "items", "grain", "#d9b45a", "#8a6a2a", None),
+    ("oat_sheaf", "Овсяный сноп", "Oat Sheaf", "items", "bale", "#d9a94a", "#8a5f22", "#f0d27a"),
+    ("clover", "Клевер", "Clover", "items", "leaf", "#3f9a4a", "#2f6a35", None),
+    ("sweet_carrot", "Сладкая морковь", "Sweet Carrot", "items", "root", "#f08a2a", "#3f9a4a", None),
+    ("oat_mash", "Овсяная мешанка", "Oat Mash", "items", "bowl", "#d9b45a", "#7a5230", None),
+    ("sugar_cube", "Сахарный кубик", "Sugar Cube", "items", "cube", "#f4f4f4", "#ffffff", "#d8d8d8"),
+    ("whip", "Хлыст", "Whip", "equipment", "whip", "#7a5230", "#3a2a1a", "#d9d9d9"),
+    ("lasso", "Лассо", "Lasso", "equipment", "rope", "#d9c08a", "#8a6a3a", None),
+    ("mythic_horn", "Мифический рог", "Mythic Horn", "equipment", "horn", "#e8d27a", "#7a5a9a", "#fff2a8"),
+    ("horse_scroll", "Свиток лошадей", "Horse Scroll", "equipment", "scroll", "#efe2bd", "#7a5a2a", "#c9a85a"),
+    ("saddle_race", "Скаковое седло", "Racing Saddle", "equipment", "saddle", "#b8562a", "#f0d27a", "#3a2a1a"),
+    ("saddle_battle", "Боевое седло", "Battle Saddle", "equipment", "saddle", "#575b63", "#d9d9d9", "#2a2d33"),
+    ("saddle_pack", "Вьючное седло", "Pack Saddle", "equipment", "saddle", "#8a6a3a", "#c9b27a", "#4a3a20"),
+    ("saddle_royal", "Королевское седло", "Royal Saddle", "equipment", "saddle", "#8a2a5a", "#f0d27a", "#4a1030"),
+    ("copper_horseshoe", "Медная подкова", "Copper Horseshoe", "equipment", "horseshoe", "#c97a4a", "#f0a06a", None),
+    ("iron_horseshoe", "Железная подкова", "Iron Horseshoe", "equipment", "horseshoe", "#c9ccd1", "#f2f4f7", None),
+    ("gold_horseshoe", "Золотая подкова", "Gold Horseshoe", "equipment", "horseshoe", "#f2d24a", "#fff2a0", None),
+    ("diamond_horseshoe", "Алмазная подкова", "Diamond Horseshoe", "equipment", "horseshoe", "#5ae0d8", "#c8fff8", None),
+    ("netherite_horseshoe", "Незеритовая подкова", "Netherite Horseshoe", "equipment", "horseshoe", "#4a4550", "#8a8494", None),
+    ("winter_horseshoe", "Зимняя подкова", "Winter Horseshoe", "equipment", "horseshoe", "#9ad0f0", "#e8f6ff", None),
+    ("light_horseshoe", "Лёгкая подкова", "Light Horseshoe", "equipment", "horseshoe", "#e8d9a0", "#fff8d8", None),
+    ("copper_horse_armor", "Медная конская броня", "Copper Horse Armor", "equipment", "armor", "#c97a4a", "#f0a06a", "#8a4a2a"),
+    ("emerald_horse_armor", "Изумрудная конская броня", "Emerald Horse Armor", "equipment", "armor", "#3fc06a", "#9af0b0", "#1f7a3a"),
+    ("netherite_horse_armor", "Незеритовая конская броня", "Netherite Horse Armor", "equipment", "armor", "#4a4550", "#8a8494", "#2a2630"),
+    ("saddle_lamp", "Фонарь на седло", "Saddle Lamp", "equipment", "lamp", "#8a6a3a", "#5a4020", "#ffd86a"),
+    ("cart", "Грузовая телега", "Cargo Cart", "equipment", "cart", "#8a6a3a", "#5a4020", "#d9c08a"),
+    ("carriage", "Пассажирская карета", "Carriage", "equipment", "cart", "#8a2a2a", "#5a1a1a", "#f0d27a"),
+    ("plow", "Плуг", "Plow", "equipment", "plank", "#8a8a8a", "#5a5a5a", "#c9c9c9"),
+]
+
+for cid, cru, col in VELTRAP_COLORS:
+    ITEMS.append((f"veltrap_{cid}", f"Вальтрап ({cru.lower()})", f"Veltrap ({cid})", "equipment", "cloth", col, "#ffffff" if cid not in ("white", "yellow", "lime", "light_blue") else "#555555", "#2a2a2a"))
+
+BLOCKS = [
+    ("feed_trough", "Кормушка с сеном", "Feed Trough", "trough", "#8a6a3a", "#d9b45a", "#5a4020"),
+    ("water_trough", "Поилка с водой", "Water Trough", "trough", "#7a7a82", "#3f9ad0", "#4a4a52"),
+    ("hitching_post", "Перекладина для привязи", "Hitching Post", "post", "#8a6a3a", "#c9a86a", "#5a4020"),
+    ("stall", "Стойло", "Stall", "plank", "#a98a5a", "#7a5a3a", "#d9c08a"),
+    ("paddock_gate", "Ворота для загона", "Paddock Gate", "gate", "#a98a5a", "#7a5a3a", "#d9c08a"),
+    ("saddle_rack", "Подставка для сёдел", "Saddle Rack", "rack", "#8a6a3a", "#c9a86a", "#b8562a"),
+    ("salt_lick", "Блок-лизунец соли", "Salt Lick", "salt", "#e8e4dc", "#ffffff", "#c9c2b0"),
+]
+
+# recipes: id -> dict(kind="shaped"/"shapeless", ...)
+RECIPES = {
+    "saddle": {"shapeless": ["leather", "leather", "leather", "leather", "iron_ingot"], "result": "minecraft:saddle", "count": 1},
+    "oats_from_sheaf": {"shapeless": ["hs:oat_sheaf"], "result": "hs:oats", "count": 9},
+    "oat_sheaf": {"shaped": ["OOO", "OOO", "OOO"], "key": {"O": "hs:oats"}, "result": "hs:oat_sheaf", "count": 1},
+    "sweet_carrot": {"shapeless": ["carrot", "sugar"], "result": "hs:sweet_carrot", "count": 1},
+    "oat_mash": {"shapeless": ["bowl", "hs:oats", "apple", "sugar"], "result": "hs:oat_mash", "count": 1},
+    "sugar_cube": {"shapeless": ["sugar", "sugar"], "result": "hs:sugar_cube", "count": 1},
+    "whip": {"shapeless": ["stick", "string", "leather"], "result": "hs:whip", "count": 1},
+    "lasso": {"shapeless": ["string", "string", "string", "leather"], "result": "hs:lasso", "count": 1},
+    "mythic_horn": {"shapeless": ["goat_horn", "diamond", "gold_ingot"], "result": "hs:mythic_horn", "count": 1},
+    "horse_scroll": {"shapeless": ["paper", "paper", "feather"], "result": "hs:horse_scroll", "count": 1},
+    "saddle_race": {"shapeless": ["saddle", "leather", "feather"], "result": "hs:saddle_race", "count": 1},
+    "saddle_battle": {"shapeless": ["saddle", "iron_ingot", "leather"], "result": "hs:saddle_battle", "count": 1},
+    "saddle_pack": {"shapeless": ["saddle", "chest", "leather"], "result": "hs:saddle_pack", "count": 1},
+    "saddle_royal": {"shapeless": ["saddle", "gold_ingot", "diamond", "red_dye"], "result": "hs:saddle_royal", "count": 1},
+    "saddle_lamp": {"shapeless": ["lantern", "iron_ingot"], "result": "hs:saddle_lamp", "count": 1},
+    "copper_horseshoe": {"shaped": ["I I", "I I"], "key": {"I": "copper_ingot"}, "result": "hs:copper_horseshoe", "count": 1},
+    "iron_horseshoe": {"shaped": ["I I", "I I"], "key": {"I": "iron_ingot"}, "result": "hs:iron_horseshoe", "count": 1},
+    "gold_horseshoe": {"shaped": ["I I", "I I"], "key": {"I": "gold_ingot"}, "result": "hs:gold_horseshoe", "count": 1},
+    "diamond_horseshoe": {"shaped": ["I I", "I I"], "key": {"I": "diamond"}, "result": "hs:diamond_horseshoe", "count": 1},
+    "netherite_horseshoe": {"shaped": ["I I", "I I"], "key": {"I": "netherite_ingot"}, "result": "hs:netherite_horseshoe", "count": 1},
+    "winter_horseshoe": {"shapeless": ["iron_ingot", "iron_ingot", "snowball", "snowball"], "result": "hs:winter_horseshoe", "count": 1},
+    "light_horseshoe": {"shapeless": ["iron_ingot", "iron_ingot", "feather", "feather"], "result": "hs:light_horseshoe", "count": 1},
+    "copper_horse_armor": {"shaped": ["X X", "XXX", "X X"], "key": {"X": "copper_ingot"}, "result": "hs:copper_horse_armor", "count": 1},
+    "emerald_horse_armor": {"shaped": ["X X", "XXX", "X X"], "key": {"X": "emerald"}, "result": "hs:emerald_horse_armor", "count": 1},
+    "netherite_horse_armor": {"shaped": ["X X", "XXX", "X X"], "key": {"X": "netherite_ingot"}, "result": "hs:netherite_horse_armor", "count": 1},
+    "cart": {"shaped": ["P P", "PCP", "P P"], "key": {"P": "planks", "C": "chest"}, "result": "hs:cart", "count": 1},
+    "carriage": {"shapeless": ["hs:cart", "planks", "planks", "wool"], "result": "hs:carriage", "count": 1},
+    "plow": {"shapeless": ["iron_ingot", "iron_ingot", "iron_ingot", "stick", "stick"], "result": "hs:plow", "count": 1},
+    "feed_trough": {"shapeless": ["planks", "planks", "planks", "hay_block"], "result": "hs:feed_trough", "count": 1},
+    "water_trough": {"shapeless": ["planks", "planks", "planks", "bucket"], "result": "hs:water_trough", "count": 1},
+    "hitching_post": {"shapeless": ["fence", "fence", "planks"], "result": "hs:hitching_post", "count": 1},
+    "stall": {"shapeless": ["planks", "planks", "planks", "planks"], "result": "hs:stall", "count": 2},
+    "paddock_gate": {"shapeless": ["fence", "fence", "planks", "planks"], "result": "hs:paddock_gate", "count": 2},
+    "saddle_rack": {"shapeless": ["fence", "planks", "stick", "stick"], "result": "hs:saddle_rack", "count": 1},
+    "salt_lick": {"shapeless": ["sugar", "sugar", "sand", "gravel"], "result": "hs:salt_lick", "count": 1},
+}
+
+for cid, cru, col in VELTRAP_COLORS:
+    RECIPES[f"veltrap_{cid}"] = {"shapeless": [f"{cid}_wool", f"{cid}_wool"], "result": f"hs:veltrap_{cid}", "count": 1}
+
+
+def item_json(item_id, category, block=None):
+    comps = {
+        "minecraft:icon": f"hs_{item_id}",
+        "minecraft:max_stack_size": 64 if category == "items" else 1,
+    }
+    if category == "items":
+        comps["minecraft:max_stack_size"] = 64
+    if block:
+        comps["minecraft:block_placer"] = {"block": f"{NS}:{item_id}"}
+        comps["minecraft:max_stack_size"] = 64
+    return {
+        "format_version": "1.21.90",
+        "minecraft:item": {
+            "description": {
+                "identifier": f"{NS}:{item_id}",
+                "menu_category": {"category": category},
+            },
+            "components": comps,
+        },
+    }
+
+
+def recipe_json(rid, rec):
+    if "shaped" in rec:
+        data = {
+            "format_version": "1.20.10",
+            "minecraft:recipe_shaped": {
+                "description": {"identifier": f"{NS}:{rid}"},
+                "tags": ["crafting_table"],
+                "pattern": rec["shaped"],
+                "key": {k: {"item": v} for k, v in rec["key"].items()},
+                "unlock": {"context": "AlwaysUnlocked"},
+                "result": {"item": rec["result"], "count": rec.get("count", 1)},
+            },
+        }
+    else:
+        data = {
+            "format_version": "1.20.10",
+            "minecraft:recipe_shapeless": {
+                "description": {"identifier": f"{NS}:{rid}"},
+                "tags": ["crafting_table"],
+                "ingredients": [{"item": v} for v in rec["shapeless"]],
+                "unlock": {"context": "AlwaysUnlocked"},
+                "result": {"item": rec["result"], "count": rec.get("count", 1)},
+            },
+        }
+    return data
+
+
+def block_json(bid, category="construction"):
+    return {
+        "format_version": "1.26.0",
+        "minecraft:block": {
+            "description": {
+                "identifier": f"{NS}:{bid}",
+                "menu_category": {"category": category},
+            },
+            "components": {
+                "minecraft:geometry": "minecraft:geometry.full_block",
+                "minecraft:material_instances": {
+                    "*": {"texture": f"hs_{bid}", "render_method": "opaque"},
+                },
+                "minecraft:destructible_by_mining": {"seconds_to_destroy": 1.5},
+                "minecraft:destructible_by_explosion": {"explosion_resistance": 3.0},
+                "minecraft:map_color": "#8a6a3a",
+                "minecraft:loot": f"loot_tables/blocks/{NS}_{bid}.json",
+            },
+        },
+    }
+
+
+def block_texture(kind, main, accent, extra):
+    img = make_icon(kind, main, accent, extra).resize((16, 16), Image.NEAREST)
+    # tile-friendly background border
+    px = img.load()
+    m = hex_rgb(main)
+    a = hex_rgb(accent)
+    for i in range(16):
+        px[i, 0] = (m[0], m[1], m[2], 255)
+        px[0, i] = (m[0], m[1], m[2], 255)
+        px[15, i] = (a[0], a[1], a[2], 255)
+        px[i, 15] = (a[0], a[1], a[2], 255)
+    return img
+
+
+# --------------------------------------------------------------------------
+# NPC + utility entities (carts, plow) + models
+# --------------------------------------------------------------------------
+
+def npc_bp(npc_id, name):
+    ident = f"{NS}:{npc_id}"
+    return {
+        "format_version": "1.26.0",
+        "minecraft:entity": {
+            "description": {"identifier": ident, "is_spawnable": True, "is_summonable": True, "spawn_category": "creature"},
+            "components": {
+                "minecraft:type_family": {"family": ["mob", "hs_npc", npc_id]},
+                "minecraft:collision_box": {"width": 0.6, "height": 1.9},
+                "minecraft:health": {"value": 40},
+                "minecraft:movement": {"value": 0.25},
+                "minecraft:movement.basic": {},
+                "minecraft:navigation.walk": {"can_path_over_water": True, "avoid_water": True},
+                "minecraft:jump.static": {},
+                "minecraft:physics": {},
+                "minecraft:pushable": {"is_pushable": True, "is_pushable_by_piston": True},
+                "minecraft:breathable": {"total_supply": 15, "suffocate_time": 0},
+                "minecraft:nameable": {"allow_name_tag_renaming": False},
+                "minecraft:persistent": {},
+                "minecraft:knockback_resistance": {"value": 1.0},
+                "minecraft:behavior.float": {"priority": 0},
+                "minecraft:behavior.look_at_player": {"priority": 4, "look_distance": 8.0, "probability": 0.05},
+                "minecraft:behavior.random_stroll": {"priority": 6, "speed_multiplier": 0.5},
+                "minecraft:behavior.random_look_around": {"priority": 7},
+                "minecraft:damage_sensor": {"triggers": [{"cause": "all", "deals_damage": "no"}]},
+                "minecraft:ambient_sound_interval": {"value": 20.0, "range": 8.0, "event_name": "ambient"},
+            },
+            "events": {},
+        },
+    }
+
+
+def npc_client(npc_id, texture):
+    return {
+        "format_version": "1.10.0",
+        "minecraft:client_entity": {
+            "description": {
+                "identifier": f"{NS}:{npc_id}",
+                "min_engine_version": "1.17.10",
+                "materials": {"default": "entity_alphatest"},
+                "textures": {"default": texture},
+                "geometry": {"default": "geometry.humanoid.custom"},
+                "render_controllers": ["controller.render.hs_utility"],
+                "spawn_egg": {"texture": "spawn_egg_horse"},
+            }
+        },
+    }
+
+
+def make_skin(main_hex, accent_hex, shirt_hex):
+    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    px = img.load()
+    skin = hex_rgb(main_hex)
+    acc = hex_rgb(accent_hex)
+    shirt = hex_rgb(shirt_hex)
+    # head (0..32,0..16) + body/arms/legs regions (standard steve uv)
+    for y in range(0, 16):
+        for x in range(0, 64):
+            if 8 <= x < 16 and 0 <= y < 8:  # top of head
+                px[x, y] = (*skin, 255)
+            elif 16 <= x < 24 and 8 <= y < 16:
+                px[x, y] = (*shirt, 255)
+            elif 40 <= x < 56 and 8 <= y < 16:
+                px[x, y] = (*shirt, 255)
+            elif (0 <= x < 32) and (16 <= y < 20):
+                px[x, y] = (*acc, 255) if x % 4 < 2 else (*shirt, 255)
+    # fill every opaque missing pixel with base to keep it simple
+    for y in range(64):
+        for x in range(64):
+            if px[x, y][3] == 0:
+                if y < 16:
+                    px[x, y] = (*skin, 255)
+                elif y < 32:
+                    px[x, y] = (*shirt, 255)
+                else:
+                    px[x, y] = (*acc, 255)
+    return img
+
+
+def utility_geo(kind):
+    # simple box models built on bones
+    if kind == "cart":
+        cubes = [
+            {"origin": [-5, 4, -7], "size": [10, 5, 14], "uv": [0, 0]},
+            {"origin": [-6, 1, -8], "size": [2, 4, 4], "uv": [0, 20]},
+            {"origin": [4, 1, -8], "size": [2, 4, 4], "uv": [0, 20]},
+            {"origin": [-6, 1, 4], "size": [2, 4, 4], "uv": [0, 20]},
+            {"origin": [4, 1, 4], "size": [2, 4, 4], "uv": [0, 20]},
+            {"origin": [-0.5, 9, -9], "size": [1, 1, 3], "uv": [12, 20]},
+        ]
+    elif kind == "carriage":
+        cubes = [
+            {"origin": [-7, 4, -10], "size": [14, 8, 20], "uv": [0, 0]},
+            {"origin": [-8, 1, -10], "size": [2, 4, 5], "uv": [0, 30]},
+            {"origin": [6, 1, -10], "size": [2, 4, 5], "uv": [0, 30]},
+            {"origin": [-8, 1, 5], "size": [2, 4, 5], "uv": [0, 30]},
+            {"origin": [6, 1, 5], "size": [2, 4, 5], "uv": [0, 30]},
+            {"origin": [-0.5, 12, -11], "size": [1, 1, 3], "uv": [20, 30]},
+        ]
+    else:  # plow
+        cubes = [
+            {"origin": [-5, 2, -6], "size": [10, 3, 3], "uv": [0, 0]},
+            {"origin": [-1, 4, -6], "size": [2, 6, 2], "uv": [0, 10]},
+            {"origin": [-0.5, 6, -9], "size": [1, 1, 3], "uv": [8, 10]},
+        ]
+    return {
+        "format_version": "1.12.0",
+        "minecraft:geometry": [
+            {
+                "description": {"identifier": f"geometry.hs_{kind}", "texture_width": 64, "texture_height": 64, "visible_bounds_width": 3, "visible_bounds_height": 3, "visible_bounds_offset": [0, 1, 0]},
+                "bones": [{"name": "body", "pivot": [0, 0, 0], "cubes": cubes}],
+            }
+        ],
+    }
+
+
+def utility_texture(main_hex, accent_hex, wheel_hex):
+    img = Image.new("RGBA", (64, 64), (*hex_rgb(main_hex), 255))
+    px = img.load()
+    m = hex_rgb(main_hex)
+    a = hex_rgb(accent_hex)
+    w = hex_rgb(wheel_hex)
+    for y in range(64):
+        for x in range(64):
+            if y < 32:
+                px[x, y] = (*m, 255) if (x // 4 + y // 4) % 2 else (*m, 255)
+            else:
+                px[x, y] = (*w, 255)
+    for y in range(32, 64):
+        for x in range(0, 64, 8):
+            px[x, y] = (*a, 255)
+    return img
+
+
+def utility_bp(eid, extra_components=None, inventory=None):
+    ident = f"{NS}:{eid}"
+    comps = {
+        "minecraft:type_family": {"family": ["mob", "hs_utility", eid]},
+        "minecraft:collision_box": {"width": 1.3, "height": 1.2},
+        "minecraft:health": {"value": 30},
+        "minecraft:physics": {},
+        "minecraft:pushable": {"is_pushable": False, "is_pushable_by_piston": False},
+        "minecraft:knockback_resistance": {"value": 1.0},
+        "minecraft:damage_sensor": {"triggers": [{"cause": "all", "deals_damage": "no"}]},
+        "minecraft:nameable": {"allow_name_tag_renaming": False},
+        "minecraft:persistent": {},
+    }
+    if inventory:
+        comps["minecraft:inventory"] = {"inventory_size": inventory, "container_type": "container"}
+    if extra_components:
+        comps.update(extra_components)
+    return {
+        "format_version": "1.26.0",
+        "minecraft:entity": {
+            "description": {"identifier": ident, "is_spawnable": False, "is_summonable": True},
+            "components": comps,
+            "events": {},
+        },
+    }
+
+
+def utility_client(eid, kind):
+    return {
+        "format_version": "1.10.0",
+        "minecraft:client_entity": {
+            "description": {
+                "identifier": f"{NS}:{eid}",
+                "min_engine_version": "1.17.10",
+                "materials": {"default": "entity_alphatest"},
+                "textures": {"default": f"textures/entity/{NS}/{eid}"},
+                "geometry": {"default": f"geometry.hs_{kind}"},
+                "render_controllers": ["controller.render.hs_utility"],
+            }
+        },
+    }
+
+
+# --------------------------------------------------------------------------
+# Language files
+# --------------------------------------------------------------------------
+
+def write_lang(breeds):
+    def lines(lang):
+        out = []
+        if lang == "ru_RU":
+            out.append(("pack.name", "Табуны и Сёдла"))
+            out.append(("pack.description", "Табуны и Сёдла: породы, мифические скакуны, снаряжение, повозки и умный ИИ лошадей"))
+        else:
+            out.append(("pack.name", "Herds and Saddles"))
+            out.append(("pack.description", "Herds and Saddles: breeds, mythical steeds, gear, wagons, smart horse AI"))
+        for br in breeds:
+            ident = f"{NS}:{br['id']}"
+            nm = br["name"]["ru"] if lang == "ru_RU" else br["name"]["en"]
+            out.append((f"entity.{ident}.name", nm))
+            out.append((f"item.spawn_egg.entity.{ident}.name", f"Яйцо призыва: {nm}" if lang == "ru_RU" else f"Spawn Egg: {nm}"))
+        out.append((f"entity.{NS}:trader.name", "Бродячий Коновод" if lang == "ru_RU" else "Wandering Horse Trader"))
+        out.append((f"entity.{NS}:farrier.name", "Мастер-Шорник" if lang == "ru_RU" else "Master Farrier"))
+        out.append((f"entity.{NS}:cart.name", "Грузовая телега" if lang == "ru_RU" else "Cargo Cart"))
+        out.append((f"entity.{NS}:carriage.name", "Пассажирская карета" if lang == "ru_RU" else "Carriage"))
+        out.append((f"entity.{NS}:plow.name", "Плуг" if lang == "ru_RU" else "Plow"))
+        for it in ITEMS:
+            nm = it[1] if lang == "ru_RU" else it[2]
+            out.append((f"item.{NS}:{it[0]}.name", nm))
+        for b in BLOCKS:
+            nm = b[1] if lang == "ru_RU" else b[2]
+            out.append((f"tile.{NS}:{b[0]}.name", nm))
+        return out
+
+    for lang in ("ru_RU", "en_US"):
+        content = "\n".join(f"{k}={v}" for k, v in lines(lang)) + "\n"
+        for pack in (RP, BP):
+            p = pack / "texts" / f"{lang}.lang"
+            p.write_text(content, encoding="utf-8")
+
+
+# --------------------------------------------------------------------------
+# Main
+# --------------------------------------------------------------------------
 
 def main():
     data = json.loads(BREEDS_JSON.read_text(encoding="utf-8"))
     breeds = data["breeds"]
-    if len(breeds) != 10:
-        raise SystemExit(f"expected 10 breeds, got {len(breeds)}")
-    if not REF.is_file():
-        raise SystemExit(f"reference texture missing: {REF}")
-    if not BABY_REF.is_file():
-        raise SystemExit(f"reference texture missing: {BABY_REF}")
+    if len(breeds) != 14:
+        raise SystemExit(f"expected 14 breeds, got {len(breeds)}")
+    if not REF.is_file() or not BABY_REF.is_file():
+        raise SystemExit("reference horse textures missing in docs/reference")
     src = Image.open(REF)
     baby_src = Image.open(BABY_REF)
 
-    (BP / "entities").mkdir(parents=True, exist_ok=True)
-    (RP / "entity").mkdir(parents=True, exist_ok=True)
-    (RP / "render_controllers").mkdir(parents=True, exist_ok=True)
+    for d in (BP / "entities", BP / "items", BP / "recipes", BP / "blocks", BP / "loot_tables/blocks",
+              RP / "entity", RP / "models/entity", RP / "render_controllers", RP / "textures/items", RP / "textures/blocks"):
+        clean_dir(d)
     TEX_OUT.mkdir(parents=True, exist_ok=True)
 
+    # --- breeds ---
     for i, br in enumerate(breeds):
         bid = br["id"]
-        bp_path = BP / "entities" / f"{NS}_{bid}.json"
-        bp_path.write_text(json.dumps(entity_json(br), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        rp_path = RP / "entity" / f"{NS}_{bid}.entity.json"
-        rp_path.write_text(json.dumps(client_entity_json(br), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        coat = make_coat(src, br, i + 1)
-        coat_path = TEX_OUT / f"{bid}.png"
-        coat.save(coat_path)
-        baby_coat = make_coat(baby_src, br, i + 1)
-        baby_path = TEX_OUT / f"{bid}_baby.png"
-        baby_coat.save(baby_path)
-        print(
-            f"breed: {NS}:{bid} -> {bp_path.relative_to(ROOT)}, {rp_path.relative_to(ROOT)}, "
-            f"{coat_path.relative_to(ROOT)}, {baby_path.relative_to(ROOT)}"
-        )
+        dump(BP / "entities" / f"{NS}_{bid}.json", entity_json(br))
+        dump(RP / "entity" / f"{NS}_{bid}.entity.json", client_entity_json(br))
+        make_coat(src, br, i + 1).save(TEX_OUT / f"{bid}.png")
+        make_coat(baby_src, br, i + 1).save(TEX_OUT / f"{bid}_baby.png")
 
-    rc_path = RP / "render_controllers" / f"{NS}.render_controllers.json"
-    rc_path.write_text(json.dumps(render_controller_json(), indent=2) + "\n", encoding="utf-8")
+    dump(RP / "render_controllers" / f"{NS}.render_controllers.json", render_controller_json())
 
-    for lang in (
-        RP / "texts/en_US.lang",
-        RP / "texts/ru_RU.lang",
-        BP / "texts/en_US.lang",
-        BP / "texts/ru_RU.lang",
-    ):
-        update_lang(lang, breeds)
+    # --- NPCs ---
+    dump(BP / "entities" / f"{NS}_trader.json", npc_bp("trader", "trader"))
+    dump(RP / "entity" / f"{NS}_trader.entity.json", npc_client("trader", f"textures/entity/{NS}/trader"))
+    make_skin("#d9a06a", "#3a6a9a", "#c9b27a").save(TEX_OUT / "trader.png")
+    dump(BP / "entities" / f"{NS}_farrier.json", npc_bp("farrier", "farrier"))
+    dump(RP / "entity" / f"{NS}_farrier.entity.json", npc_client("farrier", f"textures/entity/{NS}/farrier"))
+    make_skin("#c98a5a", "#5a4030", "#5a5a62").save(TEX_OUT / "farrier.png")
 
-    print(f"render controller: {rc_path.relative_to(ROOT)}")
-    print(f"lang updated; breeds: {len(breeds)}")
+    # --- utility entities ---
+    dump(BP / "entities" / f"{NS}_cart.json", utility_bp("cart", inventory=54))
+    dump(RP / "entity" / f"{NS}_cart.entity.json", utility_client("cart", "cart"))
+    dump(RP / "models/entity" / "hs_cart.geo.json", utility_geo("cart"))
+    utility_texture("#8a6a3a", "#5a4020", "#d9c08a").save(TEX_OUT / "cart.png")
+
+    dump(BP / "entities" / f"{NS}_carriage.json", utility_bp("carriage", extra_components={
+        "minecraft:rideable": {
+            "seat_count": 3,
+            "family_types": ["player", "mob"],
+            "interact_text": "action.interact.ride.horse",
+            "seats": [{"position": [0.0, 1.3, 0.4]}, {"position": [0.0, 1.3, -0.6]}, {"position": [0.0, 2.2, -1.2]}],
+        },
+        "minecraft:collision_box": {"width": 1.6, "height": 1.8},
+    }))
+    dump(RP / "entity" / f"{NS}_carriage.entity.json", utility_client("carriage", "carriage"))
+    dump(RP / "models/entity" / "hs_carriage.geo.json", utility_geo("carriage"))
+    utility_texture("#8a2a2a", "#5a1a1a", "#f0d27a").save(TEX_OUT / "carriage.png")
+
+    dump(BP / "entities" / f"{NS}_plow.json", utility_bp("plow"))
+    dump(RP / "entity" / f"{NS}_plow.entity.json", utility_client("plow", "plow"))
+    dump(RP / "models/entity" / "hs_plow.geo.json", utility_geo("plow"))
+    utility_texture("#8a8a8a", "#5a5a5a", "#c9c9c9").save(TEX_OUT / "plow.png")
+
+    # --- items ---
+    item_texture_data = {}
+    for (iid, ru, en, category, kind, main, accent, extra) in ITEMS:
+        dump(BP / "items" / f"{NS}_{iid}.json", item_json(iid, category))
+        make_icon(kind, main, accent, extra).save(RP / "textures/items" / f"{NS}_{iid}.png")
+        item_texture_data[f"hs_{iid}"] = {"textures": f"textures/items/{NS}_{iid}"}
+
+    # --- blocks ---
+    terrain_texture_data = {}
+    for (bid, ru, en, kind, main, accent, extra) in BLOCKS:
+        dump(BP / "blocks" / f"{NS}_{bid}.json", block_json(bid))
+        dump(BP / "items" / f"{NS}_{bid}.json", item_json(bid, "construction", block=bid))
+        item_texture_data[f"hs_{bid}"] = {"textures": f"textures/items/{NS}_{bid}"}
+        block_texture(kind, main, accent, extra).save(RP / "textures/blocks" / f"{NS}_{bid}.png")
+        terrain_texture_data[f"hs_{bid}"] = {"textures": f"textures/blocks/{NS}_{bid}"}
+        dump(BP / "loot_tables/blocks" / f"{NS}_{bid}.json", {
+            "pools": [{"rolls": 1, "entries": [{"type": "item", "name": f"{NS}:{bid}", "weight": 1}]}]
+        })
+
+    dump(RP / "textures/item_texture.json", {
+        "resource_pack_name": "hs",
+        "texture_name": "atlas.items",
+        "texture_data": item_texture_data,
+    })
+    dump(RP / "textures/terrain_texture.json", {
+        "resource_pack_name": "hs",
+        "texture_name": "atlas.terrain",
+        "padding": 8,
+        "num_mip_levels": 4,
+        "texture_data": terrain_texture_data,
+    })
+
+    # --- recipes ---
+    for rid, rec in RECIPES.items():
+        dump(BP / "recipes" / f"{NS}_{rid}.json", recipe_json(rid, rec))
+
+    write_lang(breeds)
+    print(f"generated: {len(breeds)} breeds, {len(ITEMS)} items, {len(BLOCKS)} blocks, {len(RECIPES)} recipes")
 
 
 if __name__ == "__main__":

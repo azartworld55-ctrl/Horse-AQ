@@ -1,0 +1,28 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "hs:oat_sheaf"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "OOO",
+      "OOO",
+      "OOO"
+    ],
+    "key": {
+      "O": {
+        "item": "hs:oats"
+      }
+    },
+    "unlock": {
+      "context": "AlwaysUnlocked"
+    },
+    "result": {
+      "item": "hs:oat_sheaf",
+      "count": 1
+    }
+  }
+}

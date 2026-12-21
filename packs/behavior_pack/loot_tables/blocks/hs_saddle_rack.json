@@ -1,0 +1,14 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "hs:saddle_rack",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

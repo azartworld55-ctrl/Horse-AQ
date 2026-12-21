@@ -1,0 +1,355 @@
+import { world, system, ItemStack } from "@minecraft/server";
+import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
+import * as S from "./state";
+import { breedOfEntity } from "./breeds";
+
+function containerOf(p: any): any {
+  try {
+    return p.getComponent("minecraft:inventory")?.container;
+  } catch {
+    return undefined;
+  }
+}
+
+export function countItem(p: any, typeId: string): number {
+  const c = containerOf(p);
+  if (!c) return 0;
+  let n = 0;
+  for (let i = 0; i < c.size; i++) {
+    try {
+      const it = c.getItem(i);
+      if (it && it.typeId === typeId) n += it.amount;
+    } catch {
+      // ignore
+    }
+  }
+  return n;
+}
+
+export function takeItem(p: any, typeId: string, count: number): boolean {
+  if (countItem(p, typeId) < count) return false;
+  const c = containerOf(p);
+  if (!c) return false;
+  let left = count;
+  for (let i = 0; i < c.size && left > 0; i++) {
+    try {
+      const it = c.getItem(i);
+      if (!it || it.typeId !== typeId) continue;
+      const take = Math.min(left, it.amount);
+      if (it.amount > take) {
+        it.amount -= take;
+        c.setItem(i, it);
+      } else {
+        c.setItem(i, undefined);
+      }
+      left -= take;
+    } catch {
+      // ignore
+    }
+  }
+  return left === 0;
+}
+
+export function giveItem(p: any, typeId: string, count = 1): void {
+  const c = containerOf(p);
+  if (!c) return;
+  try {
+    c.addItem(new ItemStack(typeId, count));
+  } catch {
+    // ignore
+  }
+}
+
+export function openHorseMenu(player: any, h: any): void {
+  const br = breedOfEntity(h.typeId);
+  const hp = S.healthOf(h);
+  const bond = S.bondOf(h);
+  const lvl = S.bondLevel(h);
+  const trait = S.traitOf(h);
+  const gait = Math.round(S.getNum(h, S.K.gait, 1));
+  const st = S.getNum(h, S.K.stamina, 100);
+  const thirst = S.getNum(h, S.K.thirst, 100);
+  const boot = S.getNum(h, S.K.xp, 0);
+  const shoeId = h.getDynamicProperty(S.K.shoe) as string | undefined;
+  const shoe = shoeId ? S.SHOES[shoeId] : undefined;
+  const parents = (h.getDynamicProperty(S.K.parents) as string | undefined) ?? "—";
+  const downed = h.hasTag("hs_downed");
+  const mode = (h.getDynamicProperty(S.K.mode) as string | undefined) ?? "free";
+  const modeRu = mode === "follow" ? "Идти следом" : mode === "stay" ? "Ждать здесь" : "Пастись свободно";
+
+  const body = [
+    `§l🐎 ${S.entityName(h)}`,
+    `§7Порода: §f${S.breedLabel(h)}${br && br.mythical ? " ✨" : ""}`,
+    `${trait.emoji} Характер: §f${trait.ru}`,
+    `❤ Доверие: §f${S.bondStars(lvl)} §7(${bond.toFixed(1)}/5)`,
+    `👪 Родители: §f${parents}`,
+    `❤ Здоровье: §f${Math.ceil(hp.cur)}/${Math.ceil(hp.max)}`,
+    `⚡ Выносливость: §f${Math.round(st)}%`,
+    `💧 Жажда: §f${Math.round(thirst)}%`,
+    `🏇 Аллюр: §f${S.GAIT_NAMES[gait]} §7| Команда: §f${modeRu}`,
+    `🏆 Прокачка: §fур. ${Math.floor(boot / 10) + 1} (${Math.floor(boot % 10)}/10)`,
+    `🥾 Подкова: §f${shoe ? `${shoe.name} (${S.getNum(h, S.K.shoeDura, shoe.durability)})` : "нет"}`,
+    downed ? "§c⭐ Лошадь ослаблена! Покорми её, чтобы поднять." : "",
+  ]
+    .filter((l) => l.length > 0)
+    .join("\n");
+
+  const form = new ActionFormData()
+    .title("📋 Паспорт лошади")
+    .body(body)
+    .button(`🏇 Аллюр: ${S.GAIT_NAMES[gait]}`)
+    .button(`🧭 Команда: ${modeRu}`)
+    .button("💖 Погладить")
+    .button("✏ Переименовать")
+    .button("🥾 Подковать (подкова в руке)")
+    .button("🗑 Снять подкову")
+    .button("🦘 Встать на дыбы (доверие 4+)")
+    .button("❌ Закрыть");
+
+  form.show(player).then((res: any) => {
+    if (res.canceled) return;
+    const sel: number = res.selection;
+    system.run(() => {
+      try {
+        if (sel === 0) {
+          const ng = (gait + 1) % 4;
+          S.setNum(h, S.K.gait, ng);
+          player.playSound("random.click");
+          player.onScreenDisplay.setActionBar(`🏇 Аллюр: ${S.GAIT_NAMES[ng]}`);
+        } else if (sel === 1) {
+          const next = mode === "follow" ? "stay" : mode === "stay" ? "free" : "follow";
+          h.setDynamicProperty(S.K.mode, next);
+          h.setDynamicProperty(S.K.owner, player.id);
+          const ru = next === "follow" ? "Идти следом" : next === "stay" ? "Ждать здесь" : "Пастись свободно";
+          player.onScreenDisplay.setActionBar(`🧭 Команда: ${ru}`);
+        } else if (sel === 2) {
+          const old = S.bondLevel(h);
+          S.setNum(h, S.K.trust, Math.min(5, S.bondOf(h) + 0.15));
+          h.dimension.spawnParticle("minecraft:heart_particle", { x: h.location.x, y: h.location.y + 1.5, z: h.location.z });
+          player.playSound("mob.horse.ambient");
+          const nl = S.bondLevel(h);
+          if (nl !== old) player.onScreenDisplay.setActionBar(`💖 Доверие: ${S.bondStars(nl)}`);
+        } else if (sel === 3) {
+          const mf = new ModalFormData().title("✏ Имя лошади").textField("Имя", "Например: Ветер", { defaultValue: S.entityName(h) }).submitButton("Сохранить");
+          mf.show(player).then((r: any) => {
+            if (r.canceled) return;
+            const name = String(r.formValues?.[0] ?? "").trim().slice(0, 32);
+            if (name.length > 0) {
+              system.run(() => {
+                try {
+                  h.nameTag = name;
+                } catch {
+                  // ignore
+                }
+              });
+            }
+          });
+        } else if (sel === 4) {
+          const inv = containerOf(player);
+          const idx = player.selectedSlotIndex;
+          const held = inv?.getItem(idx);
+          if (held && S.SHOES[held.typeId]) {
+            if (held.amount > 1) {
+              held.amount -= 1;
+              inv.setItem(idx, held);
+            } else {
+              inv.setItem(idx, undefined);
+            }
+            h.setDynamicProperty(S.K.shoe, held.typeId);
+            S.setNum(h, S.K.shoeDura, S.SHOES[held.typeId].durability);
+            player.playSound("random.anvil_use");
+            player.onScreenDisplay.setActionBar(`🥾 Надета подкова: ${S.SHOES[held.typeId].name}`);
+          } else {
+            player.onScreenDisplay.setActionBar("🥾 Возьми подкову в руку и повтори.");
+          }
+        } else if (sel === 5) {
+          h.setDynamicProperty(S.K.shoe, undefined);
+          h.setDynamicProperty(S.K.shoeDura, undefined);
+          player.playSound("random.anvil_use");
+          player.onScreenDisplay.setActionBar("🥾 Подкова снята.");
+        } else if (sel === 6) {
+          if (S.bondLevel(h) >= 4) {
+            try {
+              h.applyImpulse({ x: 0, y: 0.45, z: 0 });
+              h.playSound("mob.horse.angry");
+              h.dimension.spawnParticle("minecraft:critical_hit_emitter", { x: h.location.x, y: h.location.y + 1.6, z: h.location.z });
+            } catch {
+              // ignore
+            }
+          } else {
+            player.onScreenDisplay.setActionBar("Доверие ниже 4 — лошадь не слушается.");
+          }
+        }
+      } catch {
+        // ignore
+      }
+    });
+  });
+}
+
+function showScroll(player: any): void {
+  let list: any[] = [];
+  try {
+    list = player.dimension.getEntities({ families: ["horse"] }).filter((e: any) => S.isTamed(e));
+  } catch {
+    list = [];
+  }
+  const lines = list.slice(0, 15).map((h: any, i: number) => {
+    const hp = S.healthOf(h);
+    const loc = h.location;
+    return `${i + 1}. ${S.entityName(h)} — ${S.breedLabel(h)}, ❤${Math.ceil(hp.cur)}/${Math.ceil(hp.max)}, ${h.hasTag("hs_downed") ? "ослаблена" : "в строю"}, (${Math.floor(loc.x)}, ${Math.floor(loc.y)}, ${Math.floor(loc.z)})`;
+  });
+  const body = lines.length > 0 ? lines.join("\n") : "Поблизости нет твоих прирученных лошадей.";
+  new ActionFormData().title("📜 Свиток лошадей").body(body).button("OK").show(player).catch(() => undefined);
+}
+
+interface Offer {
+  label: string;
+  cost: number;
+  item?: string;
+  count?: number;
+  breed?: string;
+}
+
+const BREEDS_RU: Record<string, string> = {
+  arabian: "Арабская", akhal_teke: "Ахалтекинская", friesian: "Фризская", shire: "Шайр",
+  clydesdale: "Клайдсдейл", mustang: "Мустанг", appaloosa: "Аппалуза", andalusian: "Андалузская",
+  icelandic: "Исландская", haflinger: "Хайфлингер",
+};
+
+const TRADER_OFFERS: Offer[] = [
+  ...[
+    "arabian", "akhal_teke", "friesian", "shire", "clydesdale",
+    "mustang", "appaloosa", "andalusian", "icelandic", "haflinger",
+  ].map((id, i) => ({ label: `🥚 Яйцо породы «${BREEDS_RU[id] ?? id}» — 12 изумрудов`, cost: 12, breed: id, count: i % 2 === 0 ? 14 : 12 })),
+  { label: "🌾 Овёс x4 — 1 изумруд", cost: 1, item: "hs:oats", count: 4 },
+  { label: "🍀 Клевер x2 — 1 изумруд", cost: 1, item: "hs:clover", count: 2 },
+  { label: "🥕 Сладкая морковь x2 — 2 изумруда", cost: 2, item: "hs:sweet_carrot", count: 2 },
+  { label: "🥣 Овсяная мешанка — 3 изумруда", cost: 3, item: "hs:oat_mash", count: 1 },
+];
+
+function sellPrice(h: any): number {
+  const br = breedOfEntity(h.typeId);
+  const base = br ? 10 + Math.round((br.health[0] + br.health[1]) / 8) : 8;
+  return base + Math.round(S.bondOf(h)) * 2;
+}
+
+export function openTraderMenu(player: any): void {
+  const form = new ActionFormData()
+    .title("🧳 Бродячий Коновод")
+    .body("§7Покупает лошадей и продаёт яйца пород, корма.\n§7Изумрудов у тебя: §a" + countItem(player, "minecraft:emerald"));
+  for (const o of TRADER_OFFERS) form.button(o.label);
+  form.button("🐴 Продать ближайшую прирученную лошадь");
+  form.button("❌ Уйти");
+
+  form.show(player).then((res: any) => {
+    if (res.canceled) return;
+    const sel: number = res.selection;
+    system.run(() => {
+      try {
+        if (sel < TRADER_OFFERS.length) {
+          const o = TRADER_OFFERS[sel];
+          if (!takeItem(player, "minecraft:emerald", o.cost)) {
+            player.onScreenDisplay.setActionBar("Недостаточно изумрудов.");
+            return;
+          }
+          if (o.breed) {
+            const loc = player.location;
+            player.dimension.spawnEntity(`hs:${o.breed}`, { x: loc.x + 2, y: loc.y, z: loc.z });
+            player.onScreenDisplay.setActionBar(`🥚 Призвана порода: ${BREEDS_RU[o.breed]}`);
+          } else if (o.item) {
+            giveItem(player, o.item, o.count ?? 1);
+          }
+          player.playSound("random.orb");
+        } else if (sel === TRADER_OFFERS.length) {
+          const horses = player.dimension
+            .getEntities({ location: player.location, maxDistance: 8, families: ["horse"] })
+            .filter((h: any) => S.isTamed(h) && !h.hasTag("hs_downed"));
+          const h = horses[0];
+          if (!h) {
+            player.onScreenDisplay.setActionBar("Рядом нет прирученной лошади для продажи.");
+            return;
+          }
+          const price = sellPrice(h);
+          const name = S.entityName(h);
+          h.remove();
+          giveItem(player, "minecraft:emerald", price);
+          player.playSound("random.orb");
+          player.onScreenDisplay.setActionBar(`🐴 Продана лошадь «${name}» за ${price} изумрудов.`);
+        }
+      } catch {
+        // ignore
+      }
+    });
+  });
+}
+
+interface ShopOffer {
+  label: string;
+  cost: number;
+  item: string;
+  count: number;
+}
+
+const FARRIER_OFFERS: ShopOffer[] = [
+  { label: "🥾 Медная подкова — 2 изумруда", cost: 2, item: "hs:copper_horseshoe", count: 1 },
+  { label: "🥾 Железная подкова — 4 изумруда", cost: 4, item: "hs:iron_horseshoe", count: 1 },
+  { label: "🥾 Золотая подкова — 5 изумрудов", cost: 5, item: "hs:gold_horseshoe", count: 1 },
+  { label: "🥾 Алмазная подкова — 8 изумрудов", cost: 8, item: "hs:diamond_horseshoe", count: 1 },
+  { label: "🥾 Незеритовая подкова — 14 изумрудов", cost: 14, item: "hs:netherite_horseshoe", count: 1 },
+  { label: "🥾 Зимняя подкова — 6 изумрудов", cost: 6, item: "hs:winter_horseshoe", count: 1 },
+  { label: "🥾 Лёгкая подкова — 6 изумрудов", cost: 6, item: "hs:light_horseshoe", count: 1 },
+  { label: "🏇 Скаковое седло — 5 изумрудов", cost: 5, item: "hs:saddle_race", count: 1 },
+  { label: "🏇 Боевое седло — 6 изумрудов", cost: 6, item: "hs:saddle_battle", count: 1 },
+  { label: "🏇 Вьючное седло — 6 изумрудов", cost: 6, item: "hs:saddle_pack", count: 1 },
+  { label: "🏇 Королевское седло — 10 изумрудов", cost: 10, item: "hs:saddle_royal", count: 1 },
+  { label: "🛡 Медная конская броня — 6 изумрудов", cost: 6, item: "hs:copper_horse_armor", count: 1 },
+  { label: "🛡 Изумрудная конская броня — 12 изумрудов", cost: 12, item: "hs:emerald_horse_armor", count: 1 },
+  { label: "🛡 Незеритовая конская броня — 18 изумрудов", cost: 18, item: "hs:netherite_horse_armor", count: 1 },
+  { label: "🪢 Хлыст — 3 изумруда", cost: 3, item: "hs:whip", count: 1 },
+  { label: "🪢 Лассо — 4 изумруда", cost: 4, item: "hs:lasso", count: 1 },
+  { label: "📜 Свиток лошадей — 3 изумруда", cost: 3, item: "hs:horse_scroll", count: 1 },
+  { label: "💡 Фонарь на седло — 4 изумруда", cost: 4, item: "hs:saddle_lamp", count: 1 },
+];
+
+export function openFarrierMenu(player: any): void {
+  const form = new ActionFormData()
+    .title("🔨 Мастер-Шорник")
+    .body("§7Продаёт подковы, сёдла, броню и инструменты.\n§7Изумрудов у тебя: §a" + countItem(player, "minecraft:emerald"));
+  for (const o of FARRIER_OFFERS) form.button(o.label);
+  form.button("🌾 Сдать 16 овса — 2 изумруда");
+  form.button("🟫 Сдать 8 кожи — 3 изумруда");
+  form.button("❌ Уйти");
+
+  form.show(player).then((res: any) => {
+    if (res.canceled) return;
+    const sel: number = res.selection;
+    system.run(() => {
+      try {
+        if (sel < FARRIER_OFFERS.length) {
+          const o = FARRIER_OFFERS[sel];
+          if (!takeItem(player, "minecraft:emerald", o.cost)) {
+            player.onScreenDisplay.setActionBar("Недостаточно изумрудов.");
+            return;
+          }
+          giveItem(player, o.item, o.count);
+          player.playSound("random.orb");
+        } else if (sel === FARRIER_OFFERS.length) {
+          if (takeItem(player, "hs:oats", 16)) {
+            giveItem(player, "minecraft:emerald", 2);
+            player.playSound("random.orb");
+          } else player.onScreenDisplay.setActionBar("Нужно 16 овса.");
+        } else if (sel === FARRIER_OFFERS.length + 1) {
+          if (takeItem(player, "minecraft:leather", 8)) {
+            giveItem(player, "minecraft:emerald", 3);
+            player.playSound("random.orb");
+          } else player.onScreenDisplay.setActionBar("Нужно 8 кожи.");
+        }
+      } catch {
+        // ignore
+      }
+    });
+  });
+}
+
+export { showScroll };

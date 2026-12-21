@@ -1,0 +1,18 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "hs:feed_trough",
+      "menu_category": {
+        "category": "construction"
+      }
+    },
+    "components": {
+      "minecraft:icon": "hs_feed_trough",
+      "minecraft:max_stack_size": 64,
+      "minecraft:block_placer": {
+        "block": "hs:feed_trough"
+      }
+    }
+  }
+}

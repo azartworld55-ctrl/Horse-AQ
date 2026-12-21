@@ -1,0 +1,32 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "hs:water_trough"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "planks"
+      },
+      {
+        "item": "planks"
+      },
+      {
+        "item": "planks"
+      },
+      {
+        "item": "bucket"
+      }
+    ],
+    "unlock": {
+      "context": "AlwaysUnlocked"
+    },
+    "result": {
+      "item": "hs:water_trough",
+      "count": 1
+    }
+  }
+}

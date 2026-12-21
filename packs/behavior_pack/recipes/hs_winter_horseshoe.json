@@ -1,0 +1,32 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "hs:winter_horseshoe"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "iron_ingot"
+      },
+      {
+        "item": "iron_ingot"
+      },
+      {
+        "item": "snowball"
+      },
+      {
+        "item": "snowball"
+      }
+    ],
+    "unlock": {
+      "context": "AlwaysUnlocked"
+    },
+    "result": {
+      "item": "hs:winter_horseshoe",
+      "count": 1
+    }
+  }
+}

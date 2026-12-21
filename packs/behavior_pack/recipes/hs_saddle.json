@@ -1,0 +1,35 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "hs:saddle"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "leather"
+      },
+      {
+        "item": "leather"
+      },
+      {
+        "item": "leather"
+      },
+      {
+        "item": "leather"
+      },
+      {
+        "item": "iron_ingot"
+      }
+    ],
+    "unlock": {
+      "context": "AlwaysUnlocked"
+    },
+    "result": {
+      "item": "minecraft:saddle",
+      "count": 1
+    }
+  }
+}

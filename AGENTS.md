@@ -19,7 +19,7 @@
 - `npm run typecheck` — проверка типов.
 - `npm run build` — сборка `src/main.ts` → `packs/behavior_pack/scripts/main.js`.
 - `npm run validate` — проверка JSON, манифестов, UUID, версий модулей.
-- `python3 tools/gen_breeds.py` — генерация 10 пород из `src/breeds.json` (сущности BP/RP, текстуры взрослых и детёнышей, render controller, строки .lang).
+- `python3 tools/gen_breeds.py` — генерация всех ассетов v1.0: 14 пород (10 обычных + 4 мифических), NPC, повозки, 44 предмета, 7 блоков, 51 рецепт, текстуры, модели, `.lang`.
 - `python3 tools/gen_textures.py` — генерация текстур (масти, иконки) из эталона и процедурно.
 - `python3 tools/gen_icons.py` — иконки пакетов.
 - `npm run pack` — сборка `.mcaddon` в `dist/HorseAQ-<version>.mcaddon`.
@@ -31,7 +31,7 @@
 ## Правила работы
 1. Все UUID в манифестах уникальны; новые UUID генерировать `python3 -c "import uuid; print(uuid.uuid4())"`.
 2. Менять версию мода в обоих `manifest.json` (`header.version`), иначе Minecraft не увидит обновление пакета.
-3. Идентификаторы: `horse_aq:<name>` (namespace `horse_aq`).
+3. Идентификаторы: `hs:<name>` (namespace `hs`, мод «Табуны и Сёдла», `herd_and_saddle`).
 4. JSON — без комментариев и Trailing comma. Для проверки запускать `npm run validate`.
 5. Не добавлять в пакеты файлы из `docs/reference/`.
 6. Звуки — только OGG Vorbis (`.ogg`, mono 44.1 kHz), лицензия CC0/собственная. Генерация: `earshot make`, конвертация: `tools/wav_to_ogg.py` (soundfile, без ffmpeg).

@@ -1,0 +1,612 @@
+import { world, system } from "@minecraft/server";
+import { BREEDS, MYTHICAL_BREEDS, breedOfEntity } from "./breeds";
+import * as S from "./state";
+
+const GAIT_DRAIN = [0, 0.5, 0.9, 1.5];
+
+function mountOf(p: any): any {
+  try {
+    const r = p.getComponent("minecraft:riding");
+    return r && r.entityRidingOn;
+  } catch {
+    return undefined;
+  }
+}
+
+function nearbyHorses(dim: any, loc: any, dist: number): any[] {
+  try {
+    return dim.getEntities({ location: loc, maxDistance: dist, families: ["horse"] });
+  } catch {
+    return [];
+  }
+}
+
+function isNight(): boolean {
+  try {
+    const t = (world as any).getTimeOfDay ? world.getTimeOfDay() : 0;
+    return t > 13000 && t < 23000;
+  } catch {
+    return false;
+  }
+}
+
+function topSolid(dim: any, x: number, y: number, z: number): number {
+  for (let dy = 14; dy >= -14; dy--) {
+    try {
+      const b = dim.getBlock({ x: Math.floor(x), y: Math.floor(y + dy), z: Math.floor(z) });
+      if (!b) continue;
+      if (b.isSolid && b.typeId !== "minecraft:water" && b.typeId !== "minecraft:lava") return Math.floor(y + dy) + 1;
+    } catch {
+      // chunk may not be loaded
+    }
+  }
+  return Math.floor(y);
+}
+
+function applyHorseEffects(h: any, gait: number, stamina: number): void {
+  try {
+    h.removeEffect("speed");
+    h.removeEffect("slowness");
+  } catch {
+    // ignore
+  }
+  if (stamina <= 0 || gait <= 0) {
+    if (stamina <= 0) {
+      try {
+        h.addEffect("slowness", 40, { amplifier: 1, showParticles: false });
+      } catch {
+        // ignore
+      }
+    }
+    return;
+  }
+  const shoeId = h.getDynamicProperty(S.K.shoe) as string | undefined;
+  const shoe = shoeId ? S.SHOES[shoeId] : undefined;
+  const amp = Math.min(3, gait - 1 + (shoe && shoe.amp >= 2 ? 1 : 0));
+  try {
+    h.addEffect("speed", 40, { amplifier: amp, showParticles: false });
+  } catch {
+    // ignore
+  }
+}
+
+function treadPerks(h: any, rider: any): void {
+  const br = breedOfEntity(h.typeId);
+  if (!br) return;
+  const dim = h.dimension;
+  const loc = h.location;
+  try {
+    switch (br.perk) {
+      case "heal_rider":
+        if (rider) rider.addEffect("regeneration", 40, { amplifier: 0, showParticles: false });
+        if (Math.random() < 0.15) dim.spawnParticle("minecraft:villager_happy", loc);
+        break;
+      case "glide":
+        if (rider) {
+          rider.addEffect("slow_falling", 60, { amplifier: 0, showParticles: false });
+          if (S.speedHorizontal(h) > 0.2) rider.addEffect("slow_falling", 60, { amplifier: 0, showParticles: false });
+        }
+        break;
+      case "fire": {
+        if (rider) rider.addEffect("fire_resistance", 60, { amplifier: 0, showParticles: false });
+        if (Math.random() < 0.2) dim.spawnParticle("minecraft:basic_flame_particle", loc);
+        try {
+          const below = dim.getBlock({ x: Math.floor(loc.x), y: Math.floor(loc.y - 0.5), z: Math.floor(loc.z) });
+          if (below && (below.typeId === "minecraft:lava" || below.typeId === "minecraft:flowing_lava")) {
+            const v = h.getVelocity();
+            h.teleport({ x: loc.x + v.x * 0.05, y: loc.y + 0.12, z: loc.z + v.z * 0.05 });
+          }
+        } catch {
+          // ignore
+        }
+        break;
+      }
+      case "night":
+        if (isNight()) {
+          try {
+            h.addEffect("speed", 40, { amplifier: 1, showParticles: false });
+          } catch {
+            // ignore
+          }
+        }
+        break;
+      case "shimmer":
+        if (Math.random() < 0.1) dim.spawnParticle("minecraft:villager_happy", loc);
+        break;
+      default:
+        break;
+    }
+  } catch {
+    // ignore
+  }
+}
+
+function tickRiders(): void {
+  for (const p of world.getAllPlayers()) {
+    const h = mountOf(p);
+    if (!h || !S.isHorseEntity(h)) continue;
+    S.assignTrait(h);
+    let gait = Math.max(0, Math.min(3, Math.round(S.getNum(h, S.K.gait, 1))));
+    let st = S.getNum(h, S.K.stamina, 100);
+    const trait = S.traitOf(h).id;
+    const moving = S.speedHorizontal(h) > 0.08;
+    const br = breedOfEntity(h.typeId);
+    if (moving && gait > 0) {
+      let drain = GAIT_DRAIN[gait];
+      if (trait === "fast") drain *= 1.2;
+      if (trait === "calm") drain *= 0.9;
+      if (br && br.perk === "tolt" && gait === 1) drain *= 0.6;
+      st -= drain;
+    } else {
+      st += 1.6 * (br && br.perk === "mountain" ? 1.2 : 1);
+    }
+    st = Math.max(0, Math.min(100, st));
+    S.setNum(h, S.K.stamina, st);
+    if (st <= 0) gait = 0;
+    applyHorseEffects(h, gait, st);
+    treadPerks(h, p);
+    try {
+      p.onScreenDisplay.setActionBar(`🐎 ${S.GAIT_NAMES[gait]}  §f${S.bar(st, 100, 8)} §7Выносливость`);
+    } catch {
+      // ignore
+    }
+  }
+}
+
+function tickLasso(): void {
+  for (const dimName of ["overworld", "nether", "the_end"]) {
+    const dim = world.getDimension(dimName);
+    let list: any[] = [];
+    try {
+      list = dim.getEntities({ tags: ["hs_lassoed"] });
+    } catch {
+      list = [];
+    }
+    for (const e of list) {
+      const pid = e.getDynamicProperty(S.K.lassoBy) as string | undefined;
+      const p = pid ? world.getAllPlayers().find((pl) => pl.id === pid) : undefined;
+      if (!p) {
+        e.removeTag("hs_lassoed");
+        try {
+          e.setDynamicProperty(S.K.lassoBy, undefined);
+        } catch {
+          // ignore
+        }
+        continue;
+      }
+      try {
+        const dx = e.location.x - p.location.x;
+        const dz = e.location.z - p.location.z;
+        const dist = Math.sqrt(dx * dx + dz * dz);
+        if (dist > 22) {
+          e.removeTag("hs_lassoed");
+          continue;
+        }
+        if (dist > 2.2) {
+          e.teleport({ x: p.location.x + (dx / dist) * 1.8, y: p.location.y, z: p.location.z + (dz / dist) * 1.8 });
+          e.clearVelocity();
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
+}
+
+function tickDowned(): void {
+  for (const dimName of ["overworld", "nether", "the_end"]) {
+    const dim = world.getDimension(dimName);
+    let list: any[] = [];
+    try {
+      list = dim.getEntities({ tags: ["hs_downed"] });
+    } catch {
+      list = [];
+    }
+    for (const h of list) {
+      const until = S.getNum(h, S.K.downed, 0);
+      if (Date.now() > until) {
+        h.removeTag("hs_downed");
+        if (h.getDynamicProperty(S.K.infected) === true) {
+          const loc = h.location;
+          const orig = h.getDynamicProperty(S.K.orig) as string | undefined;
+          const trust = S.getNum(h, S.K.trust, 1);
+          const nameTag = h.nameTag;
+          try {
+            const zh = dim.spawnEntity("minecraft:zombie_horse", loc);
+            if (orig) zh.setDynamicProperty(S.K.orig, orig);
+            zh.setDynamicProperty(S.K.infected, true);
+            zh.setDynamicProperty(S.K.tamed, false);
+            S.setNum(zh, S.K.trust, trust);
+            if (nameTag) zh.nameTag = nameTag;
+            dim.spawnParticle("minecraft:villager_happy", loc);
+            dim.playSound("mob.zombie.infect", loc);
+          } catch {
+            // ignore
+          }
+          try {
+            h.applyDamage(1000);
+          } catch {
+            // ignore
+          }
+        } else {
+          try {
+            h.applyDamage(1000);
+          } catch {
+            // ignore
+          }
+        }
+        continue;
+      }
+      try {
+        if (Math.random() < 0.5) dim.spawnParticle("minecraft:villager_happy", { x: h.location.x, y: h.location.y + 1.4, z: h.location.z });
+        const left = Math.ceil((until - Date.now()) / 1000);
+        for (const p of world.getAllPlayers()) {
+          if (p.dimension.id !== h.dimension.id) continue;
+          const dx = p.location.x - h.location.x;
+          const dz = p.location.z - h.location.z;
+          if (dx * dx + dz * dz < 100) p.onScreenDisplay.setActionBar(`⭐ ${S.entityName(h)} ослаблена: ${left} с. Покорми, чтобы спасти!`);
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
+}
+
+function tickZombies(): void {
+  for (const p of world.getAllPlayers()) {
+    const dim = p.dimension;
+    for (const zt of S.ZOMBIE_TYPES) {
+      let zombies: any[] = [];
+      try {
+        zombies = dim.getEntities({ location: p.location, maxDistance: 26, type: zt });
+      } catch {
+        continue;
+      }
+      for (const z of zombies) {
+        if (Math.random() > 0.45) continue;
+        let horses: any[] = [];
+        try {
+          horses = dim.getEntities({ location: z.location, maxDistance: 9, families: ["horse"] });
+        } catch {
+          continue;
+        }
+        if (horses.length === 0) continue;
+        const h = horses[0];
+        if (h.hasTag("hs_downed")) continue;
+        try {
+          h.applyDamage(2, { cause: "entityAttack", damagingEntity: z });
+          const br = breedOfEntity(h.typeId);
+          if (br && br.perk === "fire") continue;
+          dim.spawnParticle("minecraft:critical_hit_emitter", { x: h.location.x, y: h.location.y + 1, z: h.location.z });
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }
+}
+
+function scanBlock(dim: any, loc: any, ids: string[], radius: number): boolean {
+  for (let dx = -radius; dx <= radius; dx++) {
+    for (let dz = -radius; dz <= radius; dz++) {
+      for (let dy = 0; dy <= 2; dy++) {
+        try {
+          const b = dim.getBlock({ x: Math.floor(loc.x + dx), y: Math.floor(loc.y + dy), z: Math.floor(loc.z + dz) });
+          if (b && ids.includes(b.typeId)) return true;
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function tickCare(): void {
+  for (const p of world.getAllPlayers()) {
+    const dim = p.dimension;
+    const horses = nearbyHorses(dim, p.location, 36);
+    for (const h of horses) {
+      if (S.isBaby(h)) continue;
+      S.assignTrait(h);
+      const br = breedOfEntity(h.typeId);
+      // thirst
+      let thirst = S.getNum(h, S.K.thirst, 100);
+      const nearWater = scanBlock(dim, h.location, ["minecraft:water", "minecraft:flowing_water", "hs:water_trough"], 3);
+      if (nearWater) thirst = Math.min(100, thirst + 25);
+      else thirst = Math.max(0, thirst - 2);
+      S.setNum(h, S.K.thirst, thirst);
+      if (thirst < 20) {
+        try {
+          h.addEffect("slowness", 80, { amplifier: 0, showParticles: false });
+        } catch {
+          // ignore
+        }
+      }
+      // troughs
+      if (scanBlock(dim, h.location, ["hs:feed_trough"], 3)) {
+        try {
+          const hp: any = h.getComponent("minecraft:health");
+          if (hp && hp.currentValue < hp.effectiveMax) hp.setCurrentValue(Math.min(hp.effectiveMax, hp.currentValue + 2));
+          S.setNum(h, S.K.stamina, Math.min(100, S.getNum(h, S.K.stamina, 100) + 10));
+        } catch {
+          // ignore
+        }
+      }
+      if (scanBlock(dim, h.location, ["hs:salt_lick"], 4)) {
+        S.setNum(h, S.K.stamina, Math.min(100, S.getNum(h, S.K.stamina, 100) + 8));
+      }
+      // follow mode
+      const mode = h.getDynamicProperty(S.K.mode) as string | undefined;
+      if (mode === "follow" && S.isTamed(h)) {
+        const ownerId = h.getDynamicProperty(S.K.owner) as string | undefined;
+        const owner = ownerId ? world.getAllPlayers().find((pl) => pl.id === ownerId) : undefined;
+        if (owner && owner.dimension.id === h.dimension.id) {
+          const dx = owner.location.x - h.location.x;
+          const dz = owner.location.z - h.location.z;
+          const d = Math.sqrt(dx * dx + dz * dz);
+          if (d > 4 && d < 40) {
+            try {
+              h.teleport({ x: h.location.x + (dx / d) * 0.8, y: owner.location.y > h.location.y + 1 ? owner.location.y : h.location.y, z: h.location.z + (dz / d) * 0.8 });
+            } catch {
+              // ignore
+            }
+          }
+        }
+      }
+      // friendship particles
+      if (h.dimension.id === p.dimension.id) {
+        // nothing heavy here
+      }
+      void br;
+    }
+    // tether carts
+    for (const h of nearbyHorses(dim, p.location, 20)) {
+      const pullId = h.getDynamicProperty("hs:pull") as string | undefined;
+      if (!pullId) continue;
+      let carts: any[] = [];
+      try {
+        carts = dim.getEntities({ location: h.location, maxDistance: 8, families: ["hs_utility"] });
+      } catch {
+        continue;
+      }
+      const cart = carts.find((c) => c.id === pullId);
+      if (!cart) continue;
+      try {
+        const rot = h.getRotation().y * (Math.PI / 180);
+        const bx = h.location.x - Math.sin(rot) * 2.6;
+        const bz = h.location.z + Math.cos(rot) * 2.6;
+        cart.teleport({ x: bx, y: h.location.y, z: bz }, { rotation: { x: 0, y: h.getRotation().y } });
+        if (cart.typeId === "hs:plow" && S.speedHorizontal(h) > 0.1) {
+          for (let k = 1; k <= 2; k++) {
+            const fx = h.location.x - Math.sin(rot) * k;
+            const fz = h.location.z + Math.cos(rot) * k;
+            const bp = { x: Math.floor(fx), y: Math.floor(h.location.y), z: Math.floor(fz) };
+            const b = dim.getBlock(bp);
+            if (b && (b.typeId === "minecraft:grass_block" || b.typeId === "minecraft:dirt" || b.typeId === "minecraft:grass_path" || b.typeId === "minecraft:dirt_with_roots")) {
+              dim.setBlockType(bp, "minecraft:farmland");
+              const above = dim.getBlock({ x: bp.x, y: bp.y + 1, z: bp.z });
+              if (above && above.typeId !== "minecraft:air") dim.setBlockType({ x: bp.x, y: bp.y + 1, z: bp.z }, "minecraft:air");
+            }
+          }
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
+}
+
+function trySpawnHerd(): void {
+  for (const p of world.getAllPlayers()) {
+    if (Math.random() > 0.12) continue;
+    const dim = p.dimension;
+    const existing = nearbyHorses(dim, p.location, 48).filter((h) => !S.isTamed(h));
+    if (existing.length >= 10) continue;
+    const pool = BREEDS.filter((b) => !b.mythical);
+    const br = pool[Math.floor(Math.random() * pool.length)];
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 20 + Math.random() * 12;
+    const x = p.location.x + Math.cos(angle) * dist;
+    const z = p.location.z + Math.sin(angle) * dist;
+    const y = topSolid(dim, x, p.location.y + 2, z);
+    const count = 1 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < count; i++) {
+      try {
+        const e = dim.spawnEntity(`hs:${br.id}`, { x: x + (Math.random() - 0.5) * 5, y, z: z + (Math.random() - 0.5) * 5 });
+        S.assignTrait(e);
+        if (i === 0) {
+          try {
+            e.nameTag = "Вожак";
+          } catch {
+            // ignore
+          }
+        }
+      } catch {
+        // ignore
+      }
+    }
+    if (Math.random() < 0.6) {
+      try {
+        dim.spawnEntity(`hs:${br.id}`, { x, y, z });
+      } catch {
+        // ignore
+      }
+    }
+  }
+}
+
+export function onHurt(ev: any): void {
+  const h = ev.hurtEntity;
+  if (!S.isHorseEntity(h)) return;
+  S.assignTrait(h);
+  const dmg = ev.damageSource;
+  const attacker = dmg?.damagingEntity;
+  if (attacker && attacker.typeId === "minecraft:player" && S.isTamed(h)) {
+    const cur = S.bondOf(h);
+    S.setNum(h, S.K.trust, Math.max(0, cur - 0.5));
+    try {
+      const p = attacker as any;
+      if (p.onScreenDisplay && Math.floor(cur) > Math.floor(S.bondOf(h))) {
+        p.onScreenDisplay.setActionBar(`💔 Доверие снизилось: ${S.bondStars(S.bondLevel(h))}`);
+      }
+    } catch {
+      // ignore
+    }
+  }
+}
+
+export function onDie(ev: any): void {
+  const dead = ev.deadEntity;
+  if (!S.isHorseEntity(dead)) return;
+  if (dead.hasTag("hs_downed")) return;
+  if (S.isBaby(dead)) return;
+  if (!S.isTamed(dead)) return;
+  const src = ev.damageSource;
+  const killer = src?.damagingEntity;
+  const byZombie = !!killer && S.ZOMBIE_TYPES.includes(killer.typeId);
+  try {
+    const loc = dead.location;
+    const dim = dead.dimension;
+    const repl = dim.spawnEntity(dead.typeId, loc);
+    try {
+      repl.triggerEvent("hs:spawn_tame_adult");
+    } catch {
+      // ignore
+    }
+    S.markTamed(repl);
+    repl.setDynamicProperty(S.K.tamed, true);
+    const keys = [S.K.trust, S.K.trait, S.K.parents, S.K.shoe, S.K.shoeDura, S.K.orig, S.K.mode];
+    for (const key of keys) {
+      const v = dead.getDynamicProperty(key);
+      if (v !== undefined) {
+        try {
+          repl.setDynamicProperty(key, v as any);
+        } catch {
+          // ignore
+        }
+      }
+    }
+    if (dead.nameTag) repl.nameTag = dead.nameTag;
+    if (byZombie) {
+      repl.setDynamicProperty(S.K.infected, true);
+      if (!repl.getDynamicProperty(S.K.orig)) {
+        repl.setDynamicProperty(S.K.orig, dead.typeId);
+      }
+    }
+    S.setNum(repl, S.K.downed, Date.now() + 60000);
+    repl.addTag("hs_downed");
+    try {
+      const hp: any = repl.getComponent("minecraft:health");
+      if (hp) hp.setCurrentValue(1);
+      repl.addEffect("slowness", 200, { amplifier: 10, showParticles: false });
+    } catch {
+      // ignore
+    }
+    dim.spawnParticle("minecraft:villager_happy", { x: loc.x, y: loc.y + 1.2, z: loc.z });
+    dim.playSound("mob.horse.death", loc);
+  } catch {
+    // ignore
+  }
+}
+
+function tickFollow(): void {
+  for (const p of world.getAllPlayers()) {
+    for (const h of nearbyHorses(p.dimension, p.location, 40)) {
+      if (h.hasTag("hs_downed") || S.isBaby(h)) continue;
+      const mode = h.getDynamicProperty(S.K.mode) as string | undefined;
+      if (mode !== "follow" || !S.isTamed(h)) continue;
+      if (mountOf(p) && mountOf(p).id === h.id) continue;
+      const ownerId = h.getDynamicProperty(S.K.owner) as string | undefined;
+      if (ownerId !== p.id) continue;
+      const dx = p.location.x - h.location.x;
+      const dz = p.location.z - h.location.z;
+      const d = Math.sqrt(dx * dx + dz * dz);
+      if (d > 5 && d < 40) {
+        try {
+          h.teleport({ x: h.location.x + (dx / d) * 0.7, y: p.location.y > h.location.y + 1.2 ? p.location.y : h.location.y, z: h.location.z + (dz / d) * 0.7 });
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }
+}
+
+function tickShoes(): void {
+  for (const p of world.getAllPlayers()) {
+    const h = mountOf(p);
+    if (!h || !S.isHorseEntity(h)) continue;
+    const shoeId = h.getDynamicProperty(S.K.shoe) as string | undefined;
+    if (!shoeId || !S.SHOES[shoeId]) continue;
+    if (S.speedHorizontal(h) > 0.15) {
+      let dura = S.getNum(h, S.K.shoeDura, S.SHOES[shoeId].durability);
+      dura -= 1;
+      if (dura <= 0) {
+        h.setDynamicProperty(S.K.shoe, undefined);
+        h.setDynamicProperty(S.K.shoeDura, undefined);
+        try {
+          p.onScreenDisplay.setActionBar("🔨 Подкова износилась и сломалась!");
+          p.playSound("random.break");
+        } catch {
+          // ignore
+        }
+      } else {
+        S.setNum(h, S.K.shoeDura, dura);
+      }
+    }
+  }
+}
+
+export function startSystems(): void {
+  system.runInterval(() => {
+    try {
+      tickRiders();
+    } catch {
+      // ignore
+    }
+  }, 10);
+
+  system.runInterval(() => {
+    try {
+      tickLasso();
+      tickDowned();
+      tickFollow();
+      tickShoes();
+    } catch {
+      // ignore
+    }
+  }, 10);
+
+  system.runInterval(() => {
+    try {
+      tickZombies();
+    } catch {
+      // ignore
+    }
+  }, 20);
+
+  system.runInterval(() => {
+    try {
+      tickCare();
+      trySpawnHerd();
+    } catch {
+      // ignore
+    }
+  }, 100);
+}
+
+export function showBondChange(p: any, h: any, oldLevel: number): void {
+  const lvl = S.bondLevel(h);
+  if (lvl !== oldLevel) {
+    const txt = lvl > oldLevel ? `💖 Доверие выросло: ${S.bondStars(lvl)}` : `💔 Доверие упало: ${S.bondStars(lvl)}`;
+    try {
+      p.onScreenDisplay.setActionBar(txt);
+    } catch {
+      // ignore
+    }
+  }
+}
+
+export { MYTHICAL_BREEDS };

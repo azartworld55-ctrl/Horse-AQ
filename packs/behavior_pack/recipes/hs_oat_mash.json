@@ -1,0 +1,32 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "hs:oat_mash"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "bowl"
+      },
+      {
+        "item": "hs:oats"
+      },
+      {
+        "item": "apple"
+      },
+      {
+        "item": "sugar"
+      }
+    ],
+    "unlock": {
+      "context": "AlwaysUnlocked"
+    },
+    "result": {
+      "item": "hs:oat_mash",
+      "count": 1
+    }
+  }
+}

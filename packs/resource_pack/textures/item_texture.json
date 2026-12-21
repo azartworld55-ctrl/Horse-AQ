@@ -1,0 +1,159 @@
+{
+  "resource_pack_name": "hs",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "hs_oats": {
+      "textures": "textures/items/hs_oats"
+    },
+    "hs_oat_sheaf": {
+      "textures": "textures/items/hs_oat_sheaf"
+    },
+    "hs_clover": {
+      "textures": "textures/items/hs_clover"
+    },
+    "hs_sweet_carrot": {
+      "textures": "textures/items/hs_sweet_carrot"
+    },
+    "hs_oat_mash": {
+      "textures": "textures/items/hs_oat_mash"
+    },
+    "hs_sugar_cube": {
+      "textures": "textures/items/hs_sugar_cube"
+    },
+    "hs_whip": {
+      "textures": "textures/items/hs_whip"
+    },
+    "hs_lasso": {
+      "textures": "textures/items/hs_lasso"
+    },
+    "hs_mythic_horn": {
+      "textures": "textures/items/hs_mythic_horn"
+    },
+    "hs_horse_scroll": {
+      "textures": "textures/items/hs_horse_scroll"
+    },
+    "hs_saddle_race": {
+      "textures": "textures/items/hs_saddle_race"
+    },
+    "hs_saddle_battle": {
+      "textures": "textures/items/hs_saddle_battle"
+    },
+    "hs_saddle_pack": {
+      "textures": "textures/items/hs_saddle_pack"
+    },
+    "hs_saddle_royal": {
+      "textures": "textures/items/hs_saddle_royal"
+    },
+    "hs_copper_horseshoe": {
+      "textures": "textures/items/hs_copper_horseshoe"
+    },
+    "hs_iron_horseshoe": {
+      "textures": "textures/items/hs_iron_horseshoe"
+    },
+    "hs_gold_horseshoe": {
+      "textures": "textures/items/hs_gold_horseshoe"
+    },
+    "hs_diamond_horseshoe": {
+      "textures": "textures/items/hs_diamond_horseshoe"
+    },
+    "hs_netherite_horseshoe": {
+      "textures": "textures/items/hs_netherite_horseshoe"
+    },
+    "hs_winter_horseshoe": {
+      "textures": "textures/items/hs_winter_horseshoe"
+    },
+    "hs_light_horseshoe": {
+      "textures": "textures/items/hs_light_horseshoe"
+    },
+    "hs_copper_horse_armor": {
+      "textures": "textures/items/hs_copper_horse_armor"
+    },
+    "hs_emerald_horse_armor": {
+      "textures": "textures/items/hs_emerald_horse_armor"
+    },
+    "hs_netherite_horse_armor": {
+      "textures": "textures/items/hs_netherite_horse_armor"
+    },
+    "hs_saddle_lamp": {
+      "textures": "textures/items/hs_saddle_lamp"
+    },
+    "hs_cart": {
+      "textures": "textures/items/hs_cart"
+    },
+    "hs_carriage": {
+      "textures": "textures/items/hs_carriage"
+    },
+    "hs_plow": {
+      "textures": "textures/items/hs_plow"
+    },
+    "hs_veltrap_white": {
+      "textures": "textures/items/hs_veltrap_white"
+    },
+    "hs_veltrap_orange": {
+      "textures": "textures/items/hs_veltrap_orange"
+    },
+    "hs_veltrap_magenta": {
+      "textures": "textures/items/hs_veltrap_magenta"
+    },
+    "hs_veltrap_light_blue": {
+      "textures": "textures/items/hs_veltrap_light_blue"
+    },
+    "hs_veltrap_yellow": {
+      "textures": "textures/items/hs_veltrap_yellow"
+    },
+    "hs_veltrap_lime": {
+      "textures": "textures/items/hs_veltrap_lime"
+    },
+    "hs_veltrap_pink": {
+      "textures": "textures/items/hs_veltrap_pink"
+    },
+    "hs_veltrap_gray": {
+      "textures": "textures/items/hs_veltrap_gray"
+    },
+    "hs_veltrap_light_gray": {
+      "textures": "textures/items/hs_veltrap_light_gray"
+    },
+    "hs_veltrap_cyan": {
+      "textures": "textures/items/hs_veltrap_cyan"
+    },
+    "hs_veltrap_purple": {
+      "textures": "textures/items/hs_veltrap_purple"
+    },
+    "hs_veltrap_blue": {
+      "textures": "textures/items/hs_veltrap_blue"
+    },
+    "hs_veltrap_brown": {
+      "textures": "textures/items/hs_veltrap_brown"
+    },
+    "hs_veltrap_green": {
+      "textures": "textures/items/hs_veltrap_green"
+    },
+    "hs_veltrap_red": {
+      "textures": "textures/items/hs_veltrap_red"
+    },
+    "hs_veltrap_black": {
+      "textures": "textures/items/hs_veltrap_black"
+    },
+    "hs_feed_trough": {
+      "textures": "textures/items/hs_feed_trough"
+    },
+    "hs_water_trough": {
+      "textures": "textures/items/hs_water_trough"
+    },
+    "hs_hitching_post": {
+      "textures": "textures/items/hs_hitching_post"
+    },
+    "hs_stall": {
+      "textures": "textures/items/hs_stall"
+    },
+    "hs_paddock_gate": {
+      "textures": "textures/items/hs_paddock_gate"
+    },
+    "hs_saddle_rack": {
+      "textures": "textures/items/hs_saddle_rack"
+    },
+    "hs_salt_lick": {
+      "textures": "textures/items/hs_salt_lick"
+    }
+  }
+}

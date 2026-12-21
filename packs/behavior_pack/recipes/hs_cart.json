@@ -1,0 +1,31 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "hs:cart"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "P P",
+      "PCP",
+      "P P"
+    ],
+    "key": {
+      "P": {
+        "item": "planks"
+      },
+      "C": {
+        "item": "chest"
+      }
+    },
+    "unlock": {
+      "context": "AlwaysUnlocked"
+    },
+    "result": {
+      "item": "hs:cart",
+      "count": 1
+    }
+  }
+}

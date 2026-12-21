@@ -1,0 +1,29 @@
+{
+  "resource_pack_name": "hs",
+  "texture_name": "atlas.terrain",
+  "padding": 8,
+  "num_mip_levels": 4,
+  "texture_data": {
+    "hs_feed_trough": {
+      "textures": "textures/blocks/hs_feed_trough"
+    },
+    "hs_water_trough": {
+      "textures": "textures/blocks/hs_water_trough"
+    },
+    "hs_hitching_post": {
+      "textures": "textures/blocks/hs_hitching_post"
+    },
+    "hs_stall": {
+      "textures": "textures/blocks/hs_stall"
+    },
+    "hs_paddock_gate": {
+      "textures": "textures/blocks/hs_paddock_gate"
+    },
+    "hs_saddle_rack": {
+      "textures": "textures/blocks/hs_saddle_rack"
+    },
+    "hs_salt_lick": {
+      "textures": "textures/blocks/hs_salt_lick"
+    }
+  }
+}
