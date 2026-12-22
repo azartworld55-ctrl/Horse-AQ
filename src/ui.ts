@@ -2,6 +2,7 @@ import { world, system, ItemStack } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import * as S from "./state";
 import { breedOfEntity } from "./breeds";
+import { openQuestMenu, questSummary, questEvent } from "./quests";
 
 function containerOf(p: any): any {
   try {
@@ -237,9 +238,10 @@ function sellPrice(h: any): number {
 export function openTraderMenu(player: any): void {
   const form = new ActionFormData()
     .title("🧳 Бродячий Коновод")
-    .body("§7Покупает лошадей и продаёт яйца пород, корма.\n§7Изумрудов у тебя: §a" + countItem(player, "minecraft:emerald"));
+    .body("§7Покупает лошадей и продаёт яйца пород, корма.\n§7Изумрудов у тебя: §a" + countItem(player, "minecraft:emerald") + "\n" + questSummary(player));
   for (const o of TRADER_OFFERS) form.button(o.label);
   form.button("🐴 Продать ближайшую прирученную лошадь");
+  form.button("📜 Контракт");
   form.button("❌ Уйти");
 
   form.show(player).then((res: any) => {
@@ -272,10 +274,14 @@ export function openTraderMenu(player: any): void {
           }
           const price = sellPrice(h);
           const name = S.entityName(h);
+          const br = breedOfEntity(h.typeId);
           h.remove();
           giveItem(player, "minecraft:emerald", price);
           player.playSound("random.orb");
           player.onScreenDisplay.setActionBar(`🐴 Продана лошадь «${name}» за ${price} изумрудов.`);
+          questEvent(player, "sell_breed", br ? br.id : "");
+        } else if (sel === TRADER_OFFERS.length + 1) {
+          system.run(() => openQuestMenu(player));
         }
       } catch {
         // ignore
@@ -315,10 +321,11 @@ const FARRIER_OFFERS: ShopOffer[] = [
 export function openFarrierMenu(player: any): void {
   const form = new ActionFormData()
     .title("🔨 Мастер-Шорник")
-    .body("§7Продаёт подковы, сёдла, броню и инструменты.\n§7Изумрудов у тебя: §a" + countItem(player, "minecraft:emerald"));
+    .body("§7Продаёт подковы, сёдла, броню и инструменты.\n§7Изумрудов у тебя: §a" + countItem(player, "minecraft:emerald") + "\n" + questSummary(player));
   for (const o of FARRIER_OFFERS) form.button(o.label);
   form.button("🌾 Сдать 16 овса — 2 изумруда");
   form.button("🟫 Сдать 8 кожи — 3 изумруда");
+  form.button("📜 Контракт");
   form.button("❌ Уйти");
 
   form.show(player).then((res: any) => {
@@ -344,6 +351,8 @@ export function openFarrierMenu(player: any): void {
             giveItem(player, "minecraft:emerald", 3);
             player.playSound("random.orb");
           } else player.onScreenDisplay.setActionBar("Нужно 8 кожи.");
+        } else if (sel === FARRIER_OFFERS.length + 2) {
+          system.run(() => openQuestMenu(player));
         }
       } catch {
         // ignore

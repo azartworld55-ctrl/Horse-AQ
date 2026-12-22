@@ -45,7 +45,8 @@
             "Texture.armor_gold",
             "Texture.armor_diamond",
             "Texture.armor_copper",
-            "Texture.armor_netherite"
+            "Texture.armor_netherite",
+            "Texture.armor_emerald"
           ]
         }
       },

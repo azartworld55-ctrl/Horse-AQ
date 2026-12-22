@@ -1,6 +1,9 @@
 import { world, system } from "@minecraft/server";
 import { BREEDS, MYTHICAL_BREEDS, breedOfEntity } from "./breeds";
 import * as S from "./state";
+import { questEvent, tickQuests } from "./quests";
+import { tickStructures } from "./structures";
+import { tickCrops } from "./world";
 
 const GAIT_DRAIN = [0, 0.5, 0.9, 1.5];
 
@@ -121,6 +124,38 @@ function treadPerks(h: any, rider: any): void {
   }
 }
 
+function applySaddleAndLamp(h: any, rider: any, br: any): void {
+  if (br && br.mythical) questEvent(rider, "mythic");
+  try {
+    const inv: any = h.getComponent("minecraft:inventory");
+    const saddleId: string | undefined = inv?.container?.getItem?.(0)?.typeId;
+    if (saddleId === "hs:saddle_race") {
+      rider.addEffect("speed", 40, { amplifier: 1, showParticles: false });
+    } else if (saddleId === "hs:saddle_battle") {
+      rider.addEffect("resistance", 40, { amplifier: 0, showParticles: false });
+    }
+  } catch {
+    // ignore
+  }
+  if (h.getDynamicProperty(S.K.lamp) === true) {
+    const night = isNight();
+    if (night) {
+      try {
+        rider.addEffect("night_vision", 80, { amplifier: 0, showParticles: false });
+      } catch {
+        // ignore
+      }
+    }
+    if (Math.random() < 0.2) {
+      try {
+        h.dimension.spawnParticle("minecraft:basic_flame_particle", { x: h.location.x, y: h.location.y + 1.9, z: h.location.z });
+      } catch {
+        // ignore
+      }
+    }
+  }
+}
+
 function tickRiders(): void {
   for (const p of world.getAllPlayers()) {
     const h = mountOf(p);
@@ -145,6 +180,7 @@ function tickRiders(): void {
     if (st <= 0) gait = 0;
     applyHorseEffects(h, gait, st);
     treadPerks(h, p);
+    applySaddleAndLamp(h, p, br);
     try {
       p.onScreenDisplay.setActionBar(`🐎 ${S.GAIT_NAMES[gait]}  §f${S.bar(st, 100, 8)} §7Выносливость`);
     } catch {
@@ -336,6 +372,27 @@ function tickCare(): void {
       }
       if (scanBlock(dim, h.location, ["hs:salt_lick"], 4)) {
         S.setNum(h, S.K.stamina, Math.min(100, S.getNum(h, S.K.stamina, 100) + 8));
+      }
+      // tether to hitching post
+      const tether = h.getDynamicProperty(S.K.tether) as string | undefined;
+      if (tether) {
+        if (S.isRidden(h)) {
+          h.setDynamicProperty(S.K.tether, undefined);
+        } else {
+          const parts = tether.split(",").map(Number);
+          if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
+            const dx = h.location.x - parts[0];
+            const dz = h.location.z - parts[2];
+            const d = Math.sqrt(dx * dx + dz * dz);
+            if (d > 6) {
+              try {
+                h.teleport({ x: parts[0] + (dx / d) * 3, y: parts[1], z: parts[2] + (dz / d) * 3 });
+              } catch {
+                // ignore
+              }
+            }
+          }
+        }
       }
       // follow mode
       const mode = h.getDynamicProperty(S.K.mode) as string | undefined;
@@ -595,6 +652,30 @@ export function startSystems(): void {
       // ignore
     }
   }, 100);
+
+  system.runInterval(() => {
+    try {
+      tickQuests();
+    } catch {
+      // ignore
+    }
+  }, 20);
+
+  system.runInterval(() => {
+    try {
+      tickCrops();
+    } catch {
+      // ignore
+    }
+  }, 100);
+
+  system.runInterval(() => {
+    try {
+      tickStructures();
+    } catch {
+      // ignore
+    }
+  }, 200);
 }
 
 export function showBondChange(p: any, h: any, oldLevel: number): void {

@@ -23,6 +23,11 @@ export const K = {
   foalFed: "hs:foal_fed",
   xp: "hs:xp_speed",
   name: "hs:name",
+  pull: "hs:pull",
+  veltrap: "hs:veltrap",
+  quest: "hs:quest",
+  lastQuest: "hs:lastquest",
+  lastPos: "hs:lastpos",
 } as const;
 
 export const HORSE_TYPES = new Set<string>([

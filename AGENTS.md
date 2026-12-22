@@ -19,7 +19,7 @@
 - `npm run typecheck` — проверка типов.
 - `npm run build` — сборка `src/main.ts` → `packs/behavior_pack/scripts/main.js`.
 - `npm run validate` — проверка JSON, манифестов, UUID, версий модулей.
-- `python3 tools/gen_breeds.py` — генерация всех ассетов v1.0: 14 пород (10 обычных + 4 мифических), NPC, повозки, 44 предмета, 7 блоков, 51 рецепт, текстуры, модели, `.lang`.
+- `python3 tools/gen_breeds.py` — генерация всех ассетов v1.1: 14 пород (10 обычных + 4 мифических), NPC, повозки, 46 предметов, 7 блоков конюшни + 3 культуры (овёс, клевер, сладкая морковь), 53 рецепта, текстура изумрудной брони, 3 анимации, текстуры, модели, `.lang`.
 - `python3 tools/gen_textures.py` — генерация текстур (масти, иконки) из эталона и процедурно.
 - `python3 tools/gen_icons.py` — иконки пакетов.
 - `npm run pack` — сборка `.mcaddon` в `dist/HorseAQ-<version>.mcaddon`.

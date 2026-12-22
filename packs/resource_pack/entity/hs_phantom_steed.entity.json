@@ -25,7 +25,8 @@
         "armor_gold": "textures/entity/horse2/armor/horse_armor_gold",
         "armor_diamond": "textures/entity/horse2/armor/horse_armor_diamond",
         "armor_copper": "textures/entity/horse2/armor/horse_armor_copper",
-        "armor_netherite": "textures/entity/horse2/armor/horse_armor_netherite"
+        "armor_netherite": "textures/entity/horse2/armor/horse_armor_netherite",
+        "armor_emerald": "textures/entity/hs/armor_emerald"
       },
       "geometry": {
         "default": "geometry.horse.v3",
@@ -34,8 +35,11 @@
       "animations": {
         "baby_transform": "animation.horse.v3.baby_transform",
         "walk": "animation.horse.v3.walk",
+        "trot": "animation.hs.trot",
+        "gallop": "animation.hs.gallop",
         "eat": "animation.horse.v3.eat",
         "rear": "animation.horse.v3.rear",
+        "rear_up": "animation.hs.rear_up",
         "tail": "animation.horse.v3.tail",
         "look_at_player": "animation.horse.v3.look_at_player"
       },
@@ -52,10 +56,21 @@
           "variable.leg_x_rot_anim = variable.leg_stand_factor * 45.8 * query.modified_move_speed;"
         ],
         "animate": [
-          "walk",
+          {
+            "walk": "query.modified_move_speed <= 0.32 || query.is_baby"
+          },
+          {
+            "trot": "query.modified_move_speed > 0.08 && query.modified_move_speed <= 0.32 && !query.is_baby"
+          },
+          {
+            "gallop": "query.modified_move_speed > 0.32 && !query.is_baby"
+          },
           "look_at_player",
           {
             "rear": "variable.stand_anim > 0.0"
+          },
+          {
+            "rear_up": "query.is_standing && !query.is_baby"
           },
           {
             "eat": "!query.is_standing"

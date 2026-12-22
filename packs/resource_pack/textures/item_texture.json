@@ -20,6 +20,9 @@
     "hs_sugar_cube": {
       "textures": "textures/items/hs_sugar_cube"
     },
+    "hs_oat_seeds": {
+      "textures": "textures/items/hs_oat_seeds"
+    },
     "hs_whip": {
       "textures": "textures/items/hs_whip"
     },
@@ -31,6 +34,9 @@
     },
     "hs_horse_scroll": {
       "textures": "textures/items/hs_horse_scroll"
+    },
+    "hs_contract_book": {
+      "textures": "textures/items/hs_contract_book"
     },
     "hs_saddle_race": {
       "textures": "textures/items/hs_saddle_race"

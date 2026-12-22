@@ -3,6 +3,7 @@ import { MYTHICAL_BREEDS, breedOfEntity, getBreed } from "./breeds";
 import * as S from "./state";
 import { openHorseMenu, openTraderMenu, openFarrierMenu, showScroll } from "./ui";
 import { showBondChange } from "./systems";
+import { openQuestMenu, questEvent } from "./quests";
 
 const BREEDING_FOODS = new Set(["hs:oat_mash", "minecraft:golden_carrot", "hs:sugar_cube", "hs:sweet_carrot"]);
 
@@ -99,6 +100,7 @@ function feedHorse(player: any, h: any, itemStack: any): boolean {
       h.dimension.spawnParticle("minecraft:heart_particle", { x: h.location.x, y: h.location.y + 1.4, z: h.location.z });
       player.playSound("mob.horse.ambient");
       player.onScreenDisplay.setActionBar(`💖 ${S.entityName(h)} встала! Жизни восстановлены наполовину.`);
+      questEvent(player, "save");
       consumeHeld(player, itemStack);
     } catch {
       // ignore
@@ -232,6 +234,7 @@ function useLasso(player: any): void {
     try {
       e.addTag("hs_lassoed");
       e.setDynamicProperty(S.K.lassoBy, player.id);
+      if (S.ZOMBIE_TYPES.includes(e.typeId)) questEvent(player, "zombie");
       player.playSound("random.bow");
       player.onScreenDisplay.setActionBar("🪢 Поймано! Используй лассо снова, чтобы отпустить.");
     } catch {
@@ -381,6 +384,24 @@ export function onItemUse(ev: any): void {
     }
     if (id === "hs:horse_scroll") {
       system.run(() => showScroll(player));
+      return;
+    }
+    if (id === "hs:contract_book") {
+      system.run(() => openQuestMenu(player));
+      return;
+    }
+    if (id === "hs:saddle_lamp") {
+      const near = player.dimension
+        .getEntities({ location: player.location, maxDistance: 8, families: ["horse"] })
+        .find((e: any) => S.isTamed(e));
+      if (near) {
+        near.setDynamicProperty(S.K.lamp, true);
+        consumeHeld(player, itemStack);
+        player.playSound("random.click");
+        player.onScreenDisplay.setActionBar(`💡 Фонарь закреплён на седле: ${S.entityName(near)}`);
+      } else {
+        player.onScreenDisplay.setActionBar("💡 Нужна приручённая лошадь рядом.");
+      }
       return;
     }
     if (id === "hs:cart" || id === "hs:carriage" || id === "hs:plow") {

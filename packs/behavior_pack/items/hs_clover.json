@@ -4,12 +4,15 @@
     "description": {
       "identifier": "hs:clover",
       "menu_category": {
-        "category": "items"
+        "category": "nature"
       }
     },
     "components": {
       "minecraft:icon": "hs_clover",
-      "minecraft:max_stack_size": 64
+      "minecraft:max_stack_size": 64,
+      "minecraft:block_placer": {
+        "block": "hs:clover_plant"
+      }
     }
   }
 }

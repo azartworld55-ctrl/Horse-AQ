@@ -327,9 +327,12 @@ CLIENT_SCRIPTS = {
         "variable.leg_x_rot_anim = variable.leg_stand_factor * 45.8 * query.modified_move_speed;",
     ],
     "animate": [
-        "walk",
+        {"walk": "query.modified_move_speed <= 0.32 || query.is_baby"},
+        {"trot": "query.modified_move_speed > 0.08 && query.modified_move_speed <= 0.32 && !query.is_baby"},
+        {"gallop": "query.modified_move_speed > 0.32 && !query.is_baby"},
         "look_at_player",
         {"rear": "variable.stand_anim > 0.0"},
+        {"rear_up": "query.is_standing && !query.is_baby"},
         {"eat": "!query.is_standing"},
         {"tail": "variable.shake_tail"},
     ],
@@ -366,13 +369,17 @@ def client_entity_json(breed):
                     "armor_diamond": f"{horse2}/armor/horse_armor_diamond",
                     "armor_copper": f"{horse2}/armor/horse_armor_copper",
                     "armor_netherite": f"{horse2}/armor/horse_armor_netherite",
+                    "armor_emerald": f"textures/entity/{NS}/armor_emerald",
                 },
                 "geometry": {"default": "geometry.horse.v3", "baby": "geometry.horse.baby"},
                 "animations": {
                     "baby_transform": "animation.horse.v3.baby_transform",
                     "walk": "animation.horse.v3.walk",
+                    "trot": "animation.hs.trot",
+                    "gallop": "animation.hs.gallop",
                     "eat": "animation.horse.v3.eat",
                     "rear": "animation.horse.v3.rear",
+                    "rear_up": "animation.hs.rear_up",
                     "tail": "animation.horse.v3.tail",
                     "look_at_player": "animation.horse.v3.look_at_player",
                 },
@@ -421,6 +428,7 @@ def render_controller_json():
                             "Texture.armor_diamond",
                             "Texture.armor_copper",
                             "Texture.armor_netherite",
+                            "Texture.armor_emerald",
                         ],
                     }
                 },
@@ -620,6 +628,13 @@ def make_icon(kind, main, accent, extra=None):
         rect(px, 5, 7, 10, 7, e)
     elif kind == "bottle":
         rect(px, 6, 2, 9, 4, e); rect(px, 5, 5, 10, 12, m); rect(px, 6, 7, 9, 11, a)
+    elif kind == "seeds":
+        for (x, y) in ((4, 5), (6, 4), (8, 6), (10, 5), (5, 8), (7, 9), (9, 8), (11, 9), (6, 11), (8, 12), (10, 11)):
+            put(px, x, y, m); put(px, x + 1, y + 1, a)
+    elif kind == "book":
+        rect(px, 3, 2, 12, 13, m); rect(px, 4, 3, 11, 12, e)
+        rect(px, 5, 5, 10, 5, a); rect(px, 5, 7, 10, 7, a); rect(px, 5, 9, 9, 9, a)
+        rect(px, 3, 2, 3, 13, a); rect(px, 11, 2, 12, 2, a); rect(px, 11, 13, 12, 13, a)
     else:
         rect(px, 3, 3, 12, 12, m); rect(px, 5, 5, 10, 10, a)
     return img
@@ -646,10 +661,12 @@ ITEMS = [
     ("sweet_carrot", "Сладкая морковь", "Sweet Carrot", "items", "root", "#f08a2a", "#3f9a4a", None),
     ("oat_mash", "Овсяная мешанка", "Oat Mash", "items", "bowl", "#d9b45a", "#7a5230", None),
     ("sugar_cube", "Сахарный кубик", "Sugar Cube", "items", "cube", "#f4f4f4", "#ffffff", "#d8d8d8"),
+    ("oat_seeds", "Семена овса", "Oat Seeds", "nature", "seeds", "#d9b45a", "#8a6a2a", None),
     ("whip", "Хлыст", "Whip", "equipment", "whip", "#7a5230", "#3a2a1a", "#d9d9d9"),
     ("lasso", "Лассо", "Lasso", "equipment", "rope", "#d9c08a", "#8a6a3a", None),
     ("mythic_horn", "Мифический рог", "Mythic Horn", "equipment", "horn", "#e8d27a", "#7a5a9a", "#fff2a8"),
     ("horse_scroll", "Свиток лошадей", "Horse Scroll", "equipment", "scroll", "#efe2bd", "#7a5a2a", "#c9a85a"),
+    ("contract_book", "Книга контрактов", "Contract Book", "equipment", "book", "#8a5a2a", "#efe2bd", "#c9a85a"),
     ("saddle_race", "Скаковое седло", "Racing Saddle", "equipment", "saddle", "#b8562a", "#f0d27a", "#3a2a1a"),
     ("saddle_battle", "Боевое седло", "Battle Saddle", "equipment", "saddle", "#575b63", "#d9d9d9", "#2a2d33"),
     ("saddle_pack", "Вьючное седло", "Pack Saddle", "equipment", "saddle", "#8a6a3a", "#c9b27a", "#4a3a20"),
@@ -683,9 +700,21 @@ BLOCKS = [
     ("salt_lick", "Блок-лизунец соли", "Salt Lick", "salt", "#e8e4dc", "#ffffff", "#c9c2b0"),
 ]
 
+# Crops: blocks with growth stages. The seed item places the crop block.
+# stages = number of growth states (0 .. stages-1)
+CROPS = [
+    {"id": "oat_crop", "produce": "hs:oats", "seed": "hs:oat_seeds", "stages": 4, "kind": "oats",
+     "main": "#d9b45a", "accent": "#4a8a3a", "soil": ["minecraft:farmland"], "ripe": [2, 3]},
+    {"id": "clover_plant", "produce": "hs:clover", "seed": "hs:clover", "stages": 3, "kind": "clover",
+     "main": "#3f9a4a", "accent": "#f0d8f0", "soil": ["minecraft:grass_block", "minecraft:dirt", "minecraft:podzol", "minecraft:moss_block"], "ripe": [2, 3]},
+    {"id": "sweet_carrot_crop", "produce": "hs:sweet_carrot", "seed": "hs:sweet_carrot", "stages": 4, "kind": "carrot",
+     "main": "#f08a2a", "accent": "#3f9a4a", "soil": ["minecraft:farmland"], "ripe": [2, 3]},
+]
+
 # recipes: id -> dict(kind="shaped"/"shapeless", ...)
 RECIPES = {
     "saddle": {"shapeless": ["leather", "leather", "leather", "leather", "iron_ingot"], "result": "minecraft:saddle", "count": 1},
+    "oat_seeds": {"shapeless": ["hs:oats"], "result": "hs:oat_seeds", "count": 2},
     "oats_from_sheaf": {"shapeless": ["hs:oat_sheaf"], "result": "hs:oats", "count": 9},
     "oat_sheaf": {"shaped": ["OOO", "OOO", "OOO"], "key": {"O": "hs:oats"}, "result": "hs:oat_sheaf", "count": 1},
     "sweet_carrot": {"shapeless": ["carrot", "sugar"], "result": "hs:sweet_carrot", "count": 1},
@@ -695,6 +724,7 @@ RECIPES = {
     "lasso": {"shapeless": ["string", "string", "string", "leather"], "result": "hs:lasso", "count": 1},
     "mythic_horn": {"shapeless": ["goat_horn", "diamond", "gold_ingot"], "result": "hs:mythic_horn", "count": 1},
     "horse_scroll": {"shapeless": ["paper", "paper", "feather"], "result": "hs:horse_scroll", "count": 1},
+    "contract_book": {"shapeless": ["book", "paper", "feather"], "result": "hs:contract_book", "count": 1},
     "saddle_race": {"shapeless": ["saddle", "leather", "feather"], "result": "hs:saddle_race", "count": 1},
     "saddle_battle": {"shapeless": ["saddle", "iron_ingot", "leather"], "result": "hs:saddle_battle", "count": 1},
     "saddle_pack": {"shapeless": ["saddle", "chest", "leather"], "result": "hs:saddle_pack", "count": 1},
@@ -734,7 +764,7 @@ def item_json(item_id, category, block=None):
     if category == "items":
         comps["minecraft:max_stack_size"] = 64
     if block:
-        comps["minecraft:block_placer"] = {"block": f"{NS}:{item_id}"}
+        comps["minecraft:block_placer"] = {"block": f"{NS}:{block}"}
         comps["minecraft:max_stack_size"] = 64
     return {
         "format_version": "1.21.90",
@@ -809,6 +839,169 @@ def block_texture(kind, main, accent, extra):
         px[15, i] = (a[0], a[1], a[2], 255)
         px[i, 15] = (a[0], a[1], a[2], 255)
     return img
+
+
+# --------------------------------------------------------------------------
+# Crops (blocks with growth stages)
+# --------------------------------------------------------------------------
+
+def crop_texture(kind, stage, max_stage):
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    px = img.load()
+    grow = stage / max(1, max_stage - 1)
+    green = hex_rgb("#4a8a3a")
+    green_d = hex_rgb("#2f6a2a")
+    if kind == "oats":
+        h = 3 + int(grow * 10)
+        for x, off in ((5, 0), (8, 1), (11, 0)):
+            for y in range(15, 15 - h - off, -1):
+                put(px, x, y, green if y % 3 else green_d)
+            if stage >= 1:
+                top = 15 - h - off
+                if stage == max_stage - 1:
+                    for yy in range(top, min(16, top + 4)):
+                        put(px, x - 1, yy, hex_rgb("#d9b45a")); put(px, x + 1, yy + 1, hex_rgb("#f0d27a"))
+                else:
+                    put(px, x, top, hex_rgb("#b9d06a"))
+        if stage >= 1:
+            put(px, 7, 12, green_d); put(px, 9, 11, green_d); put(px, 4, 10, green)
+    elif kind == "clover":
+        r = 1 + int(grow * 4)
+        for cx, cy in ((5, 11), (10, 11), (7, 8), (9, 12)):
+            rr = max(1, r - (1 if cy == 8 else 0))
+            for dy in range(-rr, rr + 1):
+                for dx in range(-rr, rr + 1):
+                    if abs(dx) + abs(dy) <= rr + 1:
+                        put(px, cx + dx, cy + dy, green_d if (dx + dy) % 2 else green)
+        if stage == max_stage - 1:
+            for (fx, fy) in ((5, 10), (10, 10), (7, 7)):
+                put(px, fx, fy, hex_rgb("#f0d8f0")); put(px, fx + 1, fy + 1, hex_rgb("#f2a8c8"))
+    else:  # carrot
+        h = 3 + int(grow * 9)
+        for x in (6, 8, 10):
+            for y in range(15, 15 - h, -1):
+                if (x + y) % 3 != 0:
+                    put(px, x, y, green if y % 2 else green_d)
+        if stage == max_stage - 1:
+            rect(px, 6, 12, 9, 14, hex_rgb("#f08a2a")); put(px, 7, 13, hex_rgb("#ffb84a"))
+        elif stage >= 1:
+            put(px, 7, 14, hex_rgb("#f08a2a"))
+    return img
+
+
+def crop_block_json(crop):
+    cid = crop["id"]
+    stages = crop["stages"]
+    def mat(st):
+        return {"*": {"texture": f"hs_{cid}_{st}", "render_method": "alpha_test", "face_dimming": False, "ambient_occlusion": False}}
+    comps = {
+        "minecraft:collision_box": False,
+        "minecraft:selection_box": {"origin": [-8, 0, -8], "size": [16, 8, 16]},
+        "minecraft:geometry": "minecraft:geometry.cross",
+        "minecraft:material_instances": mat(0),
+        "minecraft:light_dampening": 0,
+        "minecraft:placement_filter": {"conditions": [{"allowed_faces": ["up"], "block_filter": crop["soil"]}]},
+        "minecraft:destructible_by_mining": {"seconds_to_destroy": 0},
+        "minecraft:destructible_by_explosion": {"explosion_resistance": 0},
+        "minecraft:loot": f"loot_tables/blocks/{NS}_{cid}_young.json",
+        "minecraft:map_color": crop["main"],
+    }
+    perms = []
+    for st in range(1, stages):
+        pc = {
+            "minecraft:material_instances": mat(st),
+            "minecraft:selection_box": {"origin": [-8, 0, -8], "size": [16, round(8 + 8 * st / (stages - 1), 1), 16]},
+        }
+        if st == stages - 1:
+            pc["minecraft:loot"] = f"loot_tables/blocks/{NS}_{cid}_ripe.json"
+        perms.append({"condition": f"q.block_state('hs:growth') == {st}", "components": pc})
+    return {
+        "format_version": "1.26.0",
+        "minecraft:block": {
+            "description": {
+                "identifier": f"{NS}:{cid}",
+                "states": {"hs:growth": list(range(stages))},
+                "menu_category": {"category": "none"},
+            },
+            "components": comps,
+            "permutations": perms,
+        },
+    }
+
+
+def crop_loot(seed_item, produce_item, ripe):
+    def pool(item, lo, hi):
+        e = {"type": "item", "name": item, "weight": 1}
+        if lo != 1 or hi != 1:
+            e["functions"] = [{"function": "set_count", "count": {"min": lo, "max": hi}}]
+        return {"rolls": 1, "entries": [e]}
+    if ripe:
+        return {"pools": [pool(produce_item, 2, 3), pool(seed_item, 1, 1)]}
+    return {"pools": [pool(seed_item, 1, 1)]}
+
+
+def make_emerald_armor():
+    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    px = img.load()
+    base = (63, 192, 106)
+    light = (154, 240, 176)
+    dark = (31, 122, 58)
+    for y in range(64):
+        for x in range(64):
+            c = base
+            if (x // 4 + y // 4) % 4 == 0:
+                c = light
+            elif x % 8 == 0 or y % 8 == 0:
+                c = dark
+            px[x, y] = (c[0], c[1], c[2], 255)
+    return img
+
+
+def write_animations():
+    data = {
+        "format_version": "1.8.0",
+        "animations": {
+            "animation.hs.gallop": {
+                "loop": True,
+                "animation_length": 0.4,
+                "bones": {
+                    "Body": {
+                        "rotation": {"0.0": [-3, 0, 0], "0.2": [1, 0, 0], "0.4": [-3, 0, 0]},
+                        "position": {"0.0": [0, 0, 0], "0.2": [0, 1.4, 0], "0.4": [0, 0, 0]},
+                    },
+                    "Neck": {"rotation": {"0.0": [16, 0, 0], "0.2": [10, 0, 0], "0.4": [16, 0, 0]}},
+                    "Head": {"rotation": {"0.0": [-8, 0, 0], "0.2": [-4, 0, 0], "0.4": [-8, 0, 0]}},
+                    "Tail": {"rotation": {"0.0": [-20, 0, 6], "0.2": [-26, 0, -6], "0.4": [-20, 0, 6]}},
+                },
+            },
+            "animation.hs.rear_up": {
+                "loop": True,
+                "animation_length": 0.5,
+                "bones": {
+                    "Body": {"rotation": [ -42, 0, 0 ]},
+                    "LegBL": {"rotation": [ 42, 0, 0 ]},
+                    "LegBR": {"rotation": [ 42, 0, 0 ]},
+                    "LegFL": {"rotation": {"0.0": [-72, 0, 0], "0.25": [-24, 0, 0], "0.5": [-72, 0, 0]}},
+                    "LegFR": {"rotation": {"0.0": [-24, 0, 0], "0.25": [-72, 0, 0], "0.5": [-24, 0, 0]}},
+                    "Neck": {"rotation": [ 18, 0, 0 ]},
+                    "Tail": {"rotation": [ 45, 0, 0 ]},
+                },
+            },
+            "animation.hs.trot": {
+                "loop": True,
+                "animation_length": 0.3,
+                "bones": {
+                    "Body": {
+                        "rotation": {"0.0": [-1, 0, 0], "0.15": [1, 0, 0], "0.3": [-1, 0, 0]},
+                        "position": {"0.0": [0, 0.4, 0], "0.15": [0, 0, 0], "0.3": [0, 0.4, 0]},
+                    },
+                    "Neck": {"rotation": [4, 0, 0]},
+                    "Tail": {"rotation": {"0.0": [-8, 0, 8], "0.15": [-8, 0, -8], "0.3": [-8, 0, 8]}},
+                },
+            },
+        },
+    }
+    dump(RP / "animations" / "hs_horse.animations.json", data)
 
 
 # --------------------------------------------------------------------------
@@ -1091,6 +1284,10 @@ def main():
     dump(RP / "models/entity" / "hs_plow.geo.json", utility_geo("plow"))
     utility_texture("#8a8a8a", "#5a5a5a", "#c9c9c9").save(TEX_OUT / "plow.png")
 
+    # --- emerald armor texture + custom animations ---
+    make_emerald_armor().save(TEX_OUT / "armor_emerald.png")
+    write_animations()
+
     # --- items ---
     item_texture_data = {}
     for (iid, ru, en, category, kind, main, accent, extra) in ITEMS:
@@ -1109,6 +1306,19 @@ def main():
         dump(BP / "loot_tables/blocks" / f"{NS}_{bid}.json", {
             "pools": [{"rolls": 1, "entries": [{"type": "item", "name": f"{NS}:{bid}", "weight": 1}]}]
         })
+
+    # --- crops ---
+    for crop in CROPS:
+        cid = crop["id"]
+        dump(BP / "blocks" / f"{NS}_{cid}.json", crop_block_json(crop))
+        for st in range(crop["stages"]):
+            tname = f"hs_{cid}_{st}"
+            crop_texture(crop["kind"], st, crop["stages"]).save(RP / "textures/blocks" / f"{tname}.png")
+            terrain_texture_data[tname] = {"textures": f"textures/blocks/{tname}"}
+        dump(BP / "loot_tables/blocks" / f"{NS}_{cid}_young.json", crop_loot(crop["seed"], crop["produce"], False))
+        dump(BP / "loot_tables/blocks" / f"{NS}_{cid}_ripe.json", crop_loot(crop["seed"], crop["produce"], True))
+        seed_id = crop["seed"].split(":", 1)[1]
+        dump(BP / "items" / f"{NS}_{seed_id}.json", item_json(seed_id, "nature", block=cid))
 
     dump(RP / "textures/item_texture.json", {
         "resource_pack_name": "hs",
