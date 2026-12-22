@@ -34,7 +34,29 @@ export const K = {
   armorEnch: "hs:armor_ench",
   bags: "hs:bags",
   foal: "hs:foal",
+  herdLeader: "hs:herd_leader",
+  mother: "hs:mother",
+  rest: "hs:rest",
+  wet: "hs:wet",
+  flight: "hs:flight",
+  flyBase: "hs:fly_base",
+  flySt: "hs:fly_st",
 } as const;
+
+// Sets the horse command mode and keeps the hs_follow tag in sync for fast lookups.
+export function setMode(e: Entity, mode: "free" | "stay" | "follow"): void {
+  try {
+    e.setDynamicProperty(K.mode, mode);
+  } catch {
+    // ignore
+  }
+  try {
+    if (mode === "follow") e.addTag("hs_follow");
+    else e.removeTag("hs_follow");
+  } catch {
+    // ignore
+  }
+}
 
 export const VELTRAPS = [
   "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
@@ -95,6 +117,24 @@ export const LASSO_ALLOW = [
   "minecraft:cat",
   "minecraft:trader_llama",
 ];
+
+export const HOSTILE_TYPES = new Set<string>([
+  "minecraft:zombie",
+  "minecraft:husk",
+  "minecraft:drowned",
+  "minecraft:zombie_villager",
+  "minecraft:zombie_villager_v2",
+  "minecraft:skeleton",
+  "minecraft:stray",
+  "minecraft:pillager",
+  "minecraft:vindicator",
+  "minecraft:evocation_illager",
+  "minecraft:creeper",
+  "minecraft:spider",
+  "minecraft:cave_spider",
+  "minecraft:witch",
+  "minecraft:wolf",
+]);
 
 export const LASSO_DENY = new Set([
   "minecraft:warden",

@@ -5,6 +5,7 @@ import { breedOfEntity } from "./breeds";
 import { openQuestMenu, questSummary, questEvent } from "./quests";
 import { openBagsMenu, bagsOf } from "./extras";
 import { grant } from "./achievements";
+import { flightStamina } from "./flight";
 
 const ENCH_RU: Record<string, string> = {
   protection: "Защита",
@@ -105,6 +106,11 @@ export function openHorseMenu(player: any, h: any): void {
   const downed = h.hasTag("hs_downed");
   const mode = (h.getDynamicProperty(S.K.mode) as string | undefined) ?? "free";
   const modeRu = mode === "follow" ? "Идти следом" : mode === "stay" ? "Ждать здесь" : "Пастись свободно";
+  const rest = Math.round(S.getNum(h, S.K.rest, 0));
+  const flying = h.getDynamicProperty(S.K.flight) === true;
+  const stateRu = flying ? "🪽 В полёте" : rest === 2 ? "💤 Спит" : rest === 1 ? "😴 Отдыхает" : "Бодрствует";
+  const wet = h.getDynamicProperty(S.K.wet) === true ? "мокрая" : "сухая";
+  const flyLine = br && br.perk === "glide" ? `\n🪽 Силы полёта: §f${flightStamina(h)}% §7(Небесные поводья — взлёт и посадка)` : "";
 
   const body = [
     `§l🐎 ${S.entityName(h)}`,
@@ -121,10 +127,11 @@ export function openHorseMenu(player: any, h: any): void {
     `🥾 Подкова: §f${shoe ? `${shoe.name} (${S.getNum(h, S.K.shoeDura, shoe.durability)})` : "нет"}`,
     `🧣 Вальтрап: §f${veltrapRu} §7| 🎒 Сумки: §f${bagsN}/27`,
     `✨ Зачарование брони: §f${armorEnchText(h)}`,
+    `🛏 Состояние: §f${stateRu} §7| Шерсть: §f${wet}`,
     downed ? "§c⭐ Лошадь ослаблена! Покорми её, чтобы поднять." : "",
   ]
     .filter((l) => l.length > 0)
-    .join("\n");
+    .join("\n") + flyLine;
 
   const form = new ActionFormData()
     .title("📋 Паспорт лошади")
@@ -151,7 +158,7 @@ export function openHorseMenu(player: any, h: any): void {
           player.onScreenDisplay.setActionBar(`🏇 Аллюр: ${S.GAIT_NAMES[ng]}`);
         } else if (sel === 1) {
           const next = mode === "follow" ? "stay" : mode === "stay" ? "free" : "follow";
-          h.setDynamicProperty(S.K.mode, next);
+          S.setMode(h, next);
           h.setDynamicProperty(S.K.owner, player.id);
           const ru = next === "follow" ? "Идти следом" : next === "stay" ? "Ждать здесь" : "Пастись свободно";
           player.onScreenDisplay.setActionBar(`🧭 Команда: ${ru}`);
@@ -376,6 +383,7 @@ const FARRIER_OFFERS: ShopOffer[] = [
   { label: "🛡 Медная конская броня — 6 изумрудов", cost: 6, item: "hs:copper_horse_armor", count: 1 },
   { label: "🛡 Изумрудная конская броня — 12 изумрудов", cost: 12, item: "hs:emerald_horse_armor", count: 1 },
   { label: "🛡 Незеритовая конская броня — 18 изумрудов", cost: 18, item: "hs:netherite_horse_armor", count: 1 },
+  { label: "🪽 Небесные поводья — 8 изумрудов", cost: 8, item: "hs:sky_reins", count: 1 },
   { label: "🪢 Хлыст — 3 изумруда", cost: 3, item: "hs:whip", count: 1 },
   { label: "🪢 Лассо — 4 изумруда", cost: 4, item: "hs:lasso", count: 1 },
   { label: "📜 Свиток лошадей — 3 изумруда", cost: 3, item: "hs:horse_scroll", count: 1 },

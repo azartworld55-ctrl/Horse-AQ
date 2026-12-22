@@ -6,6 +6,8 @@ import { showBondChange } from "./systems";
 import { openQuestMenu, questEvent } from "./quests";
 import { openNameBookMenu, openCartMenu, equipVeltrap, syncHorseVisuals } from "./extras";
 import { grant, recordTamedBreed } from "./achievements";
+import { toggleFlight } from "./flight";
+import { logError } from "./diag";
 
 const BREEDING_FOODS = new Set(["hs:oat_mash", "minecraft:golden_carrot", "hs:sugar_cube", "hs:sweet_carrot"]);
 
@@ -68,6 +70,12 @@ function tryBreed(player: any, h: any, itemId: string): boolean {
         // ignore
       }
       baby.setDynamicProperty(S.K.parents, `${S.entityName(other)} (${S.breedLabel(other)}) + ${S.entityName(h)} (${S.breedLabel(h)})`);
+      // Foals follow their mother (the horse that was fed first / second).
+      try {
+        baby.setDynamicProperty(S.K.mother, other.id);
+      } catch (e) {
+        logError("setMother", e);
+      }
       S.assignTrait(baby);
       player.playSound("mob.horse.breath");
       player.dimension.spawnParticle("minecraft:heart_particle", { x: loc.x, y: loc.y + 1.3, z: loc.z });
@@ -356,6 +364,11 @@ function useCart(player: any, itemId: string): void {
     }
     if (horse) {
       horse.setDynamicProperty("hs:pull", cart.id);
+      try {
+        horse.addTag("hs_pulling");
+      } catch (e) {
+        logError("cartTag", e);
+      }
       player.onScreenDisplay.setActionBar(`🛞 ${S.entityName(cart)} прицеплена к лошади.`);
       grant(player, "cart");
     } else {
@@ -408,6 +421,13 @@ export function onItemUse(ev: any): void {
       system.run(() => openNameBookMenu(player));
       return;
     }
+    if (id === "hs:sky_reins") {
+      const riding = player.getComponent("minecraft:riding") as any;
+      const h = riding?.entityRidingOn;
+      if (h && S.isHorseEntity(h)) toggleFlight(player, h);
+      else player.onScreenDisplay.setActionBar("🪽 Возьми Небесные поводья верхом на пегасе.");
+      return;
+    }
     if (id === "hs:saddle_lamp") {
       const near = player.dimension
         .getEntities({ location: player.location, maxDistance: 8, families: ["horse"] })
@@ -428,8 +448,8 @@ export function onItemUse(ev: any): void {
       consumeHeld(player, itemStack);
       return;
     }
-  } catch {
-    // ignore
+  } catch (e) {
+    logError("itemUse", e);
   }
 }
 

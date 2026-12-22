@@ -8,14 +8,20 @@ const CROPS: Record<string, { stages: number }> = {
 };
 
 // Crops grow stage by stage. The stage is stored in the block state hs:growth.
+// v1.6: the area is scanned in 4 slices (one slice per call), so each tick
+// checks about 4x fewer blocks while the whole field still grows.
+let cropSlice = 0;
 export function tickCrops(): void {
+  const slice = cropSlice;
+  cropSlice = (cropSlice + 1) % 4;
   for (const p of world.getAllPlayers()) {
     const dim = p.dimension;
     const bx = Math.floor(p.location.x);
     const by = Math.floor(p.location.y);
     const bz = Math.floor(p.location.z);
-    for (let dx = -10; dx <= 10; dx++) {
-      for (let dz = -10; dz <= 10; dz++) {
+    for (let dx = -8; dx <= 8; dx++) {
+      if (((dx + 8) & 3) !== slice) continue;
+      for (let dz = -8; dz <= 8; dz++) {
         for (let dy = -1; dy <= 2; dy++) {
           try {
             const b = dim.getBlock({ x: bx + dx, y: by + dy, z: bz + dz });
@@ -160,7 +166,7 @@ export function onInteractBlock(ev: any): void {
       const home = `${b.location.x},${b.location.y + 1},${b.location.z}`;
       for (const h of horses) {
         h.setDynamicProperty(S.K.home, home);
-        if (h.getDynamicProperty(S.K.mode) === "follow" || !h.getDynamicProperty(S.K.mode)) h.setDynamicProperty(S.K.mode, "stay");
+        if (h.getDynamicProperty(S.K.mode) === "follow" || !h.getDynamicProperty(S.K.mode)) S.setMode(h, "stay");
         h.dimension.spawnParticle("minecraft:heart_particle", { x: h.location.x, y: h.location.y + 1.4, z: h.location.z });
       }
       p.playSound("random.orb");
@@ -180,7 +186,7 @@ export function onInteractBlock(ev: any): void {
       p.onScreenDisplay.setActionBar("🐴 Рядом нет приручённой лошади для привязи.");
       return;
     }
-    h.setDynamicProperty(S.K.mode, "stay");
+    S.setMode(h, "stay");
     h.setDynamicProperty(S.K.tether, `${b.location.x},${b.location.y + 1},${b.location.z}`);
     h.dimension.spawnParticle("minecraft:villager_happy", { x: h.location.x, y: h.location.y + 1.3, z: h.location.z });
     p.playSound("mob.horse.leather");

@@ -6,6 +6,9 @@ import { tickStructures } from "./structures";
 import { tickCrops } from "./world";
 import { syncHorseVisuals } from "./extras";
 import { recordRide, recordTamedBreed } from "./achievements";
+import { logError, safeTick } from "./diag";
+import { cachedFind, initWeather, panic, tickBehavior, weatherOf, strangerWarnTick } from "./behavior";
+import { tickFlight } from "./flight";
 
 const GAIT_DRAIN = [0, 0.5, 0.9, 1.5];
 
@@ -175,7 +178,9 @@ function tickRiders(): void {
       if (br && br.perk === "tolt" && gait === 1) drain *= 0.6;
       st -= drain;
     } else {
-      st += 1.6 * (br && br.perk === "mountain" ? 1.2 : 1);
+      let regen = 1.6 * (br && br.perk === "mountain" ? 1.2 : 1);
+      if (weatherOf(h.dimension) !== "clear") regen *= 0.65;
+      st += regen;
     }
     st = Math.max(0, Math.min(100, st));
     S.setNum(h, S.K.stamina, st);
@@ -183,6 +188,29 @@ function tickRiders(): void {
     applyHorseEffects(h, gait, st);
     treadPerks(h, p);
     applySaddleAndLamp(h, p, br);
+    // Tamed horses obey only their owner; a stranger gets no real speed.
+    const ownerId = h.getDynamicProperty(S.K.owner) as string | undefined;
+    if (S.isTamed(h) && ownerId && ownerId !== p.id) {
+      if (strangerWarnTick(h.id)) {
+        try {
+          p.onScreenDisplay.setActionBar(`🐴 ${S.entityName(h)} не слушается чужого: это лошадь другого игрока.`);
+        } catch {
+          // ignore
+        }
+      }
+      try {
+        h.removeEffect("speed");
+        h.addEffect("slowness", 20, { amplifier: 1, showParticles: false });
+      } catch {
+        // ignore
+      }
+    } else if (S.isTamed(h) && ownerId === p.id && Math.random() < 0.04) {
+      try {
+        h.dimension.spawnParticle("minecraft:heart_particle", { x: h.location.x, y: h.location.y + 1.5, z: h.location.z });
+      } catch {
+        // ignore
+      }
+    }
     recordRide(p, br);
     recordTamedBreed(p, br?.id);
     syncHorseVisuals(h);
@@ -315,32 +343,33 @@ function tickDowned(): void {
 function tickZombies(): void {
   for (const p of world.getAllPlayers()) {
     const dim = p.dimension;
-    for (const zt of S.ZOMBIE_TYPES) {
-      let zombies: any[] = [];
+    let mobs: any[] = [];
+    try {
+      mobs = dim.getEntities({ location: p.location, maxDistance: 24, families: ["monster"] });
+    } catch {
+      continue;
+    }
+    let handled = 0;
+    for (const z of mobs) {
+      if (!S.ZOMBIE_TYPES.includes(z.typeId)) continue;
+      if (handled++ >= 8) break;
+      if (Math.random() > 0.45) continue;
+      let horses: any[] = [];
       try {
-        zombies = dim.getEntities({ location: p.location, maxDistance: 26, type: zt });
+        horses = dim.getEntities({ location: z.location, maxDistance: 9, families: ["horse"] });
       } catch {
         continue;
       }
-      for (const z of zombies) {
-        if (Math.random() > 0.45) continue;
-        let horses: any[] = [];
-        try {
-          horses = dim.getEntities({ location: z.location, maxDistance: 9, families: ["horse"] });
-        } catch {
-          continue;
-        }
-        if (horses.length === 0) continue;
-        const h = horses[0];
-        if (h.hasTag("hs_downed")) continue;
-        try {
-          h.applyDamage(2, { cause: "entityAttack", damagingEntity: z });
-          const br = breedOfEntity(h.typeId);
-          if (br && br.perk === "fire") continue;
-          dim.spawnParticle("minecraft:critical_hit_emitter", { x: h.location.x, y: h.location.y + 1, z: h.location.z });
-        } catch {
-          // ignore
-        }
+      if (horses.length === 0) continue;
+      const h = horses[0];
+      if (h.hasTag("hs_downed")) continue;
+      try {
+        h.applyDamage(2, { cause: "entityAttack", damagingEntity: z });
+        const br = breedOfEntity(h.typeId);
+        if (br && br.perk === "fire") continue;
+        dim.spawnParticle("minecraft:critical_hit_emitter", { x: h.location.x, y: h.location.y + 1, z: h.location.z });
+      } catch {
+        // ignore
       }
     }
   }
@@ -363,11 +392,15 @@ function scanBlock(dim: any, loc: any, ids: string[], radius: number): boolean {
 }
 
 function tickCare(): void {
+  const done = new Set<string>();
   for (const p of world.getAllPlayers()) {
     const dim = p.dimension;
     const horses = nearbyHorses(dim, p.location, 36);
     for (const h of horses) {
       if (S.isBaby(h)) continue;
+      // Process every horse once, even when several players stand nearby.
+      if (done.has(h.id)) continue;
+      done.add(h.id);
       S.assignTrait(h);
       syncHorseVisuals(h);
       const br = breedOfEntity(h.typeId);
@@ -406,9 +439,9 @@ function tickCare(): void {
           }
         }
       }
-      // thirst
+      // thirst (cached block search)
       let thirst = S.getNum(h, S.K.thirst, 100);
-      const nearWater = scanBlock(dim, h.location, ["minecraft:water", "minecraft:flowing_water", "hs:water_trough"], 3);
+      const nearWater = !!cachedFind(h, "water", ["minecraft:water", "minecraft:flowing_water", "hs:water_trough"], 3);
       if (nearWater) thirst = Math.min(100, thirst + 25);
       else thirst = Math.max(0, thirst - 2);
       S.setNum(h, S.K.thirst, thirst);
@@ -420,7 +453,7 @@ function tickCare(): void {
         }
       }
       // troughs
-      if (scanBlock(dim, h.location, ["hs:feed_trough"], 3)) {
+      if (cachedFind(h, "trough", ["hs:feed_trough"], 3)) {
         try {
           const hp: any = h.getComponent("minecraft:health");
           if (hp && hp.currentValue < hp.effectiveMax) hp.setCurrentValue(Math.min(hp.effectiveMax, hp.currentValue + 2));
@@ -429,7 +462,7 @@ function tickCare(): void {
           // ignore
         }
       }
-      if (scanBlock(dim, h.location, ["hs:salt_lick"], 4)) {
+      if (cachedFind(h, "salt", ["hs:salt_lick"], 4)) {
         S.setNum(h, S.K.stamina, Math.min(100, S.getNum(h, S.K.stamina, 100) + 8));
       }
       // tether to hitching post
@@ -453,47 +486,44 @@ function tickCare(): void {
           }
         }
       }
-      // follow mode
-      const mode = h.getDynamicProperty(S.K.mode) as string | undefined;
-      if (mode === "follow" && S.isTamed(h)) {
-        const ownerId = h.getDynamicProperty(S.K.owner) as string | undefined;
-        const owner = ownerId ? world.getAllPlayers().find((pl) => pl.id === ownerId) : undefined;
-        if (owner && owner.dimension.id === h.dimension.id) {
-          const dx = owner.location.x - h.location.x;
-          const dz = owner.location.z - h.location.z;
-          const d = Math.sqrt(dx * dx + dz * dz);
-          if (d > 4 && d < 40) {
-            try {
-              h.teleport({ x: h.location.x + (dx / d) * 0.8, y: owner.location.y > h.location.y + 1 ? owner.location.y : h.location.y, z: h.location.z + (dz / d) * 0.8 });
-            } catch {
-              // ignore
-            }
-          }
-        }
-      }
-      // friendship particles
-      if (h.dimension.id === p.dimension.id) {
-        // nothing heavy here
-      }
-      void br;
+      // Follow mode is handled by tickFollow (tag hs_follow), once per horse.
+      if (!br) continue;
     }
   }
 }
 
 function tickCarts(): void {
-  for (const p of world.getAllPlayers()) {
-    const dim = p.dimension;
-    for (const h of nearbyHorses(dim, p.location, 20)) {
+  // Horses that pull a cart are tagged hs_pulling, so one lookup per
+  // dimension replaces the old per-player radius scan every 2 ticks.
+  for (const dimName of ["overworld", "nether", "the_end"]) {
+    const dim = world.getDimension(dimName);
+    let pulling: any[] = [];
+    try {
+      pulling = dim.getEntities({ tags: ["hs_pulling"] });
+    } catch {
+      continue;
+    }
+    for (const h of pulling) {
       const pullId = h.getDynamicProperty("hs:pull") as string | undefined;
-      if (!pullId) continue;
-      let carts: any[] = [];
-      try {
-        carts = dim.getEntities({ location: h.location, maxDistance: 8, families: ["hs_utility"] });
-      } catch {
+      if (!pullId) {
+        h.removeTag("hs_pulling");
         continue;
       }
-      const cart = carts.find((c) => c.id === pullId);
-      if (!cart) continue;
+      let cart: any;
+      try {
+        cart = world.getEntity(pullId);
+      } catch {
+        cart = undefined;
+      }
+      if (!cart || cart.dimension.id !== dim.id) {
+        h.removeTag("hs_pulling");
+        try {
+          h.setDynamicProperty("hs:pull", undefined);
+        } catch {
+          // ignore
+        }
+        continue;
+      }
       try {
         const rot = h.getRotation().y * (Math.PI / 180);
         const bx = h.location.x - Math.sin(rot) * 2.6;
@@ -533,26 +563,38 @@ function trySpawnHerd(): void {
     const z = p.location.z + Math.sin(angle) * dist;
     const y = topSolid(dim, x, p.location.y + 2, z);
     const count = 1 + Math.floor(Math.random() * 3);
+    let leaderId: string | undefined;
     for (let i = 0; i < count; i++) {
       try {
         const e = dim.spawnEntity(`hs:${br.id}`, { x: x + (Math.random() - 0.5) * 5, y, z: z + (Math.random() - 0.5) * 5 });
         S.assignTrait(e);
         if (i === 0) {
+          leaderId = e.id;
           try {
             e.nameTag = "Вожак";
           } catch {
             // ignore
           }
+        } else if (leaderId) {
+          e.setDynamicProperty(S.K.herdLeader, leaderId);
         }
-      } catch {
-        // ignore
+      } catch (e) {
+        logError("spawnHerd", e);
       }
     }
-    if (Math.random() < 0.6) {
+    // A foal stays close to its mother in the herd.
+    if (leaderId && Math.random() < 0.6) {
       try {
-        dim.spawnEntity(`hs:${br.id}`, { x, y, z });
-      } catch {
-        // ignore
+        const foal = dim.spawnEntity(`hs:${br.id}`, { x, y, z });
+        try {
+          foal.triggerEvent("minecraft:entity_born");
+        } catch {
+          // ignore
+        }
+        foal.setDynamicProperty(S.K.mother, leaderId);
+        foal.setDynamicProperty(S.K.herdLeader, leaderId);
+      } catch (e) {
+        logError("spawnFoal", e);
       }
     }
   }
@@ -564,6 +606,10 @@ export function onHurt(ev: any): void {
   S.assignTrait(h);
   const dmg = ev.damageSource;
   const attacker = dmg?.damagingEntity;
+  // Shy horses bolt away from whoever hurt them.
+  if (attacker && S.traitOf(h).id === "shy" && !S.isTamed(h) && !h.hasTag("hs_downed") && Math.random() < 0.7) {
+    panic(h, attacker.location);
+  }
   if (attacker && attacker.typeId === "minecraft:player" && S.isTamed(h)) {
     const cur = S.bondOf(h);
     S.setNum(h, S.K.trust, Math.max(0, cur - 0.5));
@@ -633,20 +679,37 @@ export function onDie(ev: any): void {
 }
 
 function tickFollow(): void {
-  for (const p of world.getAllPlayers()) {
-    for (const h of nearbyHorses(p.dimension, p.location, 40)) {
+  for (const dimName of ["overworld", "nether", "the_end"]) {
+    const dim = world.getDimension(dimName);
+    let list: any[] = [];
+    try {
+      list = dim.getEntities({ tags: ["hs_follow"] });
+    } catch {
+      continue;
+    }
+    for (const h of list) {
       if (h.hasTag("hs_downed") || S.isBaby(h)) continue;
       const mode = h.getDynamicProperty(S.K.mode) as string | undefined;
-      if (mode !== "follow" || !S.isTamed(h)) continue;
-      if (mountOf(p) && mountOf(p).id === h.id) continue;
+      if (mode !== "follow" || !S.isTamed(h)) {
+        h.removeTag("hs_follow");
+        continue;
+      }
+      if (S.isRidden(h)) continue;
       const ownerId = h.getDynamicProperty(S.K.owner) as string | undefined;
-      if (ownerId !== p.id) continue;
-      const dx = p.location.x - h.location.x;
-      const dz = p.location.z - h.location.z;
+      if (!ownerId) continue;
+      let owner: any;
+      try {
+        owner = world.getEntity(ownerId);
+      } catch {
+        owner = undefined;
+      }
+      if (!owner || owner.dimension.id !== dim.id) continue;
+      const dx = owner.location.x - h.location.x;
+      const dz = owner.location.z - h.location.z;
       const d = Math.sqrt(dx * dx + dz * dz);
       if (d > 5 && d < 40) {
         try {
-          h.teleport({ x: h.location.x + (dx / d) * 0.7, y: p.location.y > h.location.y + 1.2 ? p.location.y : h.location.y, z: h.location.z + (dz / d) * 0.7 });
+          h.teleport({ x: h.location.x + (dx / d) * 0.7, y: owner.location.y > h.location.y + 1.2 ? owner.location.y : h.location.y, z: h.location.z + (dz / d) * 0.7 });
         } catch {
           // ignore
         }
@@ -681,73 +744,35 @@ function tickShoes(): void {
 }
 
 export function startSystems(): void {
+  initWeather();
+
+  system.runInterval(() => safeTick("tickRiders", tickRiders), 10);
+
   system.runInterval(() => {
-    try {
-      tickRiders();
-    } catch {
-      // ignore
-    }
+    safeTick("tickLasso", tickLasso);
+    safeTick("tickDowned", tickDowned);
+    safeTick("tickFollow", tickFollow);
+    safeTick("tickShoes", tickShoes);
   }, 10);
 
-  system.runInterval(() => {
-    try {
-      tickLasso();
-      tickDowned();
-      tickFollow();
-      tickShoes();
-    } catch {
-      // ignore
-    }
-  }, 10);
+  system.runInterval(() => safeTick("tickFlight", tickFlight), 2);
+
+  system.runInterval(() => safeTick("tickCarts", tickCarts), 2);
+
+  system.runInterval(() => safeTick("tickBehavior", tickBehavior), 40);
+
+  system.runInterval(() => safeTick("tickZombies", tickZombies), 20);
 
   system.runInterval(() => {
-    try {
-      tickCarts();
-    } catch {
-      // ignore
-    }
-  }, 2);
-
-  system.runInterval(() => {
-    try {
-      tickZombies();
-    } catch {
-      // ignore
-    }
-  }, 20);
-
-  system.runInterval(() => {
-    try {
-      tickCare();
-      trySpawnHerd();
-    } catch {
-      // ignore
-    }
+    safeTick("tickCare", tickCare);
+    safeTick("trySpawnHerd", trySpawnHerd);
   }, 100);
 
-  system.runInterval(() => {
-    try {
-      tickQuests();
-    } catch {
-      // ignore
-    }
-  }, 20);
+  system.runInterval(() => safeTick("tickQuests", tickQuests), 20);
 
-  system.runInterval(() => {
-    try {
-      tickCrops();
-    } catch {
-      // ignore
-    }
-  }, 100);
+  system.runInterval(() => safeTick("tickCrops", tickCrops), 100);
 
-  system.runInterval(() => {
-    try {
-      tickStructures();
-    } catch {
-      // ignore
-    }
-  }, 200);
+  system.runInterval(() => safeTick("tickStructures", tickStructures), 200);
 }
 
 export function showBondChange(p: any, h: any, oldLevel: number): void {

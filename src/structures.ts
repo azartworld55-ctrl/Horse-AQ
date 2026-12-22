@@ -152,18 +152,33 @@ function buildWildPaddock(dim: any, x: number, y: number, z: number): void {
   put(dim, x + 4, y, z - 1, "hs:hitching_post");
   const br = NORMAL[Math.floor(Math.random() * NORMAL.length)];
   const horses: any[] = [];
+  let leaderId: string | undefined;
   for (let i = 0; i < 3; i++) {
     const h = spawn(dim, `hs:${br.id}`, x + 2 + i * 3, y + 1, z + 3 + (i % 2) * 3);
     if (h && i === 0) {
+      leaderId = h.id;
       try {
         h.nameTag = "Вожак";
+      } catch {
+        // ignore
+      }
+    } else if (h && leaderId) {
+      try {
+        h.setDynamicProperty(S.K.herdLeader, leaderId);
       } catch {
         // ignore
       }
     }
     horses.push(h);
   }
-  spawn(dim, `hs:${br.id}`, x + 5, y + 1, z + 7, true);
+  const foal = spawn(dim, `hs:${br.id}`, x + 5, y + 1, z + 7, true);
+  if (foal && leaderId) {
+    try {
+      foal.setDynamicProperty(S.K.mother, leaderId);
+    } catch {
+      // ignore
+    }
+  }
 }
 
 function buildAbandonedRanch(dim: any, x: number, y: number, z: number): void {

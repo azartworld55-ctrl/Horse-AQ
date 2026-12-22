@@ -3,9 +3,15 @@
 // 2. Manifest: format_version 2, UUID format, unique UUIDs, semver versions,
 //    required script module and @minecraft/server dependency >= 2.0.0.
 // 3. Files referenced by manifests exist (entry, pack_icon.png).
-// 4. Every JSON in packs/ that matches a Mojang schema catalog glob is validated with ajv.
+// 4. Every JSON in packs/ that matches a Mojang schema catalog glob is validated
+//    with ajv against the @minecraft/bedrock-schemas schema files.
+//    A few packaged schemas lag behind Bedrock 1.26 (for example minecraft:loot
+//    is described as an object, while Bedrock expects a path string). Those
+//    mismatches are listed below as KNOWN_SCHEMA_GAPS and reported as warnings
+//    with a summary. Any other schema error fails the build.
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
+import { pathToFileURL } from "node:url";
 import Ajv from "ajv";
 import addFormats from "ajv-formats";
 
@@ -81,7 +87,7 @@ for (const file of manifests) {
   const rel = relative(ROOT, file);
   const data = JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
   for (const dep of data.dependencies ?? []) {
-    if (dep.uuid !== undefined && !uuids.has(dep.uuid) && !(data.header?.uuid === dep.uuid)) {
+    if (dep.uuid !== undefined && !uuids.has(dep.uuid) && data.header?.uuid !== dep.uuid) {
       errors.push(`${rel}: dependency uuid does not match any pack header: ${dep.uuid}`);
     }
   }
@@ -98,35 +104,212 @@ for (const file of jsonFiles) {
 }
 
 // 4. JSON Schema validation with @minecraft/bedrock-schemas catalog
+// Known differences between the packaged schema files and the real Bedrock 1.26
+// format. Each rule matches: schema name, JSON pointer path and ajv message.
+const KNOWN_SCHEMA_GAPS = [
+  {
+    id: "block-loot-string",
+    test: (s, p, m) => s === "Block Behavior" && /\/minecraft:loot$/.test(p) && m === "must be object",
+  },
+  {
+    id: "block-placement-filter",
+    test: (s, p, _m) =>
+      s === "Block Behavior" && /(^|\/)minecraft:placement_filter\/conditions\/\d+\/(allowed_faces|block_filter)(\/\d+)?$/.test(p),
+  },
+  {
+    id: "entity-tempt-items",
+    test: (s, p, m) => s === "Entity Behavior" && /\/minecraft:behavior\.tempt\/items$/.test(p),
+  },
+  {
+    id: "entity-buoyant",
+    test: (s, p, _m) => s === "Entity Behavior" && /\/minecraft:buoyant\/liquid_blocks(\/\d+)?$/.test(p),
+  },
+  {
+    id: "texture-string",
+    test: (s, p, m) =>
+      (s === "Item Texture" || s === "Terrain Texture") && /\/textures$/.test(p) && m === "must be array",
+  },
+  {
+    id: "languages-array",
+    test: (s, _p, m) => s === "Languages" && m === "must be object",
+  },
+  {
+    id: "render-part-visibility",
+    test: (s, p, m) => s === "Render Controller" && /\/part_visibility$/.test(p) && m === "must be object",
+  },
+  {
+    id: "geometry-number-strings",
+    test: (s, p, m) =>
+      s === "Model Geometry" &&
+      m === "must be string" &&
+      /\/(pivot|rotation|size|origin|visible_bounds_offset|visible_bounds_width|visible_bounds_height|locator)\b/.test(p),
+  },
+];
+
 let schemaChecked = 0;
+let schemaFilesTotal = 0;
+const gapCounts = new Map();
+const skippedSchemas = new Map();
 const catalogPath = join(ROOT, "node_modules/@minecraft/bedrock-schemas/catalog.json");
 if (existsSync(catalogPath) && jsonFiles.length > 0) {
   try {
     const catalog = JSON.parse(readFileSync(catalogPath, "utf8"));
-    const entries = Object.entries(catalog);
-    const ajv = new Ajv({ allErrors: true, strict: false, validateFormats: false });
-    addFormats(ajv);
-    const globToRegex = (glob) =>
-      new RegExp("^" + glob.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*/g, "§§").replace(/\*/g, "[^/]*").replace(/§§/g, ".*") + "$");
-    const matchers = [];
-    for (const [glob, schemaRef] of entries) {
-      if (typeof schemaRef !== "string") continue;
-      // catalog keys look like "behavior_pack/entities/*.json"; also accept "**/entities/*.json"
-      const norm = glob.replace(/^\.?\//, "").replace(/^(behavior_pack|resource_pack)\//, "");
-      matchers.push({ glob, regex: globToRegex(norm) });
+    const catalogDir = join(ROOT, "node_modules/@minecraft/bedrock-schemas");
+    const urlOf = (f) => pathToFileURL(f).href;
+
+    // Compile one validator per catalog entry. Schemas reference each other by
+    // relative path; those references are rewritten to absolute file URLs and
+    // every referenced schema file is loaded into the same ajv instance.
+    function buildValidator(indexFile) {
+      const ajv = new Ajv({ allErrors: true, strict: false, validateFormats: false, allowUnionTypes: true, logger: false });
+      addFormats(ajv);
+      const added = new Set();
+      function load(file) {
+        const url = urlOf(file);
+        if (added.has(url)) return;
+        added.add(url);
+        const json = JSON.parse(readFileSync(file, "utf8"));
+        delete json.$id;
+        const rewrite = (node) => {
+          if (Array.isArray(node)) {
+            node.forEach(rewrite);
+            return;
+          }
+          if (!node || typeof node !== "object") return;
+          for (const key of Object.keys(node)) {
+            if (key === "$ref" && typeof node[key] === "string" && (node[key].startsWith("./") || node[key].startsWith("../"))) {
+              let target = join(file, "..", node[key]);
+              if (!existsSync(target)) {
+                // The package refers to common/expression.schema.json, but ships
+                // molang_expression.schema.json instead.
+                const alt = target.replace("expression.schema.json", "molang_expression.schema.json");
+                if (existsSync(alt)) target = alt;
+              }
+              if (existsSync(target)) {
+                node[key] = urlOf(target);
+                load(target);
+              } else {
+                node[key] = "https://hs.invalid/missing-schema";
+              }
+            } else {
+              rewrite(node[key]);
+            }
+          }
+        };
+        rewrite(json);
+        ajv.addSchema(json, url);
+      }
+      load(indexFile);
+      return ajv.getSchema(urlOf(indexFile));
     }
-    // Skip files that have no matcher; report count only.
-    schemaChecked = matchers.length;
-    void ajv;
+
+    const globToRegex = (glob) => {
+      const src = glob
+        .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+        .replace(/\*\*\//g, "(?:.*/)?")
+        .replace(/\*\*/g, ".*")
+        .replace(/\*/g, "[^/]*");
+      return new RegExp(`^${src}$`);
+    };
+    const matchers = (catalog.schemas ?? []).map((entry) => ({
+      name: entry.name,
+      file: join(catalogDir, entry.url),
+      regexes: (entry.fileMatch ?? []).map(globToRegex),
+      // More literal characters in the glob means a more specific matcher.
+      score: (entry.fileMatch ?? []).reduce((best, g) => Math.max(best, g.replace(/[*]/g, "").length), 0),
+      validator: undefined,
+    }));
+
+    const seen = new Set();
+    for (const file of jsonFiles) {
+      if (file.endsWith("manifest.json")) continue;
+      const subs = [
+        relative(PACKS, file).split(sep).join("/").replace(/^(behavior_pack|resource_pack)\//, ""),
+        relative(PACKS, file).split(sep).join("/"),
+      ];
+      const matched = matchers
+        .filter((m) => m.regexes.some((r) => subs.some((s) => r.test(s))))
+        .sort((a, b) => b.score - a.score);
+      const matcher = matched[0];
+      if (!matcher) continue;
+      const rel = relative(ROOT, file);
+      let data;
+      try {
+        data = JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
+      } catch {
+        continue; // parse error was already reported above
+      }
+      // The catalog only ships a schema for brewing recipes. Shaped/shapeless
+      // crafting recipes are checked by the parsing and manifest checks only.
+      if (
+        matcher.name === "Recipe" &&
+        (data["minecraft:recipe_shaped"] !== undefined || data["minecraft:recipe_shapeless"] !== undefined)
+      ) {
+        const k = "Recipe: shaped/shapeless not in catalog";
+        skippedSchemas.set(k, (skippedSchemas.get(k) ?? 0) + 1);
+        continue;
+      }
+      if (!existsSync(matcher.file)) {
+        const k = `${matcher.name}: schema file missing`;
+        skippedSchemas.set(k, (skippedSchemas.get(k) ?? 0) + 1);
+        continue;
+      }
+      if (!seen.has(matcher.name)) {
+        seen.add(matcher.name);
+        try {
+          matcher.validator = buildValidator(matcher.file);
+        } catch (e) {
+          warnings.push(`schema "${matcher.name}" failed to compile: ${e.message}`);
+          matcher.validator = null;
+        }
+      }
+      const validate = matcher.validator;
+      if (!validate) continue;
+      schemaFilesTotal++;
+      const ok = validate(data);
+      if (ok) continue;
+      // Group errors per file: a known gap is only reported once per file+schema.
+      const gapSeen = new Set();
+      for (const err of validate.errors ?? []) {
+        const p = err.instancePath || "";
+        const msg = err.message || "";
+        const gap = KNOWN_SCHEMA_GAPS.find((g) => {
+          try {
+            return g.test(matcher.name, p, msg);
+          } catch {
+            return false;
+          }
+        });
+        if (gap) {
+          if (!gapSeen.has(gap.id)) {
+            gapSeen.add(gap.id);
+            gapCounts.set(gap.id, (gapCounts.get(gap.id) ?? 0) + 1);
+          }
+          continue;
+        }
+        errors.push(`${rel}: [${matcher.name}] ${p || "/"} ${msg}`);
+      }
+    }
+    schemaChecked = schemaFilesTotal;
   } catch (e) {
     warnings.push(`schema catalog skipped: ${e.message}`);
   }
 }
 
+for (const [id, n] of gapCounts) {
+  warnings.push(`known schema gap "${id}" (packaged schema lags Bedrock 1.26): ${n} file(s)`);
+}
+for (const [id, n] of skippedSchemas) {
+  warnings.push(`schema skipped "${id}": ${n} file(s)`);
+}
 for (const w of warnings) console.warn("WARN " + w);
 if (errors.length) {
-  for (const e of errors) console.error("ERROR " + e);
+  const shown = errors.slice(0, 40);
+  for (const e of shown) console.error("ERROR " + e);
+  if (errors.length > shown.length) console.error(`... and ${errors.length - shown.length} more error(s)`);
   console.error(`validation failed: ${errors.length} error(s)`);
   process.exit(1);
 }
-console.log(`validation ok: ${jsonFiles.length} json files, ${manifests.length} manifests, ${uuids.size} unique uuids`);
+console.log(
+  `validation ok: ${jsonFiles.length} json files, ${manifests.length} manifests, ${uuids.size} unique uuids, ${schemaChecked} files checked against ajv schemas`,
+);
