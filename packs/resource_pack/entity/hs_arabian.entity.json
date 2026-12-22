@@ -10,26 +10,44 @@
       "textures": {
         "base": "textures/entity/hs/arabian",
         "baby_base": "textures/entity/hs/arabian_baby",
-        "markings_none": "textures/entity/horse2/horse_markings_none",
-        "markings_white": "textures/entity/horse2/horse_markings_white",
-        "markings_whitefield": "textures/entity/horse2/horse_markings_whitefield",
-        "markings_whitedots": "textures/entity/horse2/horse_markings_whitedots",
-        "markings_blackdots": "textures/entity/horse2/horse_markings_blackdots",
-        "baby_markings_white": "textures/entity/horse2/baby_horse_markings_white",
-        "baby_markings_whitefield": "textures/entity/horse2/baby_horse_markings_whitefield",
-        "baby_markings_whitedots": "textures/entity/horse2/baby_horse_markings_whitedots",
-        "baby_markings_blackdots": "textures/entity/horse2/baby_horse_markings_blackdots",
-        "armor_none": "textures/entity/horse2/armor/horse_armor_none",
-        "armor_leather": "textures/entity/horse2/armor/horse_armor_leather",
-        "armor_iron": "textures/entity/horse2/armor/horse_armor_iron",
-        "armor_gold": "textures/entity/horse2/armor/horse_armor_gold",
-        "armor_diamond": "textures/entity/horse2/armor/horse_armor_diamond",
-        "armor_copper": "textures/entity/horse2/armor/horse_armor_copper",
-        "armor_netherite": "textures/entity/horse2/armor/horse_armor_netherite",
-        "armor_emerald": "textures/entity/hs/armor_emerald"
+        "none": "textures/entity/hs/extras_none",
+        "magic": "textures/entity/hs/extras_none",
+        "lamp_none": "textures/entity/hs/extras_none",
+        "lamp": "textures/entity/hs/extras_lamp",
+        "bags_none": "textures/entity/hs/extras_none",
+        "bags": "textures/entity/hs/extras_bags",
+        "markings_none": "textures/entity/hs/markings_none",
+        "markings_white": "textures/entity/hs/markings_white",
+        "markings_whitefield": "textures/entity/hs/markings_whitefield",
+        "markings_whitedots": "textures/entity/hs/markings_whitedots",
+        "markings_blackdots": "textures/entity/hs/markings_blackdots",
+        "armor_none": "textures/entity/hs/armor_none",
+        "armor_leather": "textures/entity/hs/armor_leather",
+        "armor_iron": "textures/entity/hs/armor_iron",
+        "armor_gold": "textures/entity/hs/armor_gold",
+        "armor_diamond": "textures/entity/hs/armor_diamond",
+        "armor_copper": "textures/entity/hs/armor_copper",
+        "armor_netherite": "textures/entity/hs/armor_netherite",
+        "armor_emerald": "textures/entity/hs/armor_emerald",
+        "veltrap_white": "textures/entity/hs/veltrap_white",
+        "veltrap_orange": "textures/entity/hs/veltrap_orange",
+        "veltrap_magenta": "textures/entity/hs/veltrap_magenta",
+        "veltrap_light_blue": "textures/entity/hs/veltrap_light_blue",
+        "veltrap_yellow": "textures/entity/hs/veltrap_yellow",
+        "veltrap_lime": "textures/entity/hs/veltrap_lime",
+        "veltrap_pink": "textures/entity/hs/veltrap_pink",
+        "veltrap_gray": "textures/entity/hs/veltrap_gray",
+        "veltrap_light_gray": "textures/entity/hs/veltrap_light_gray",
+        "veltrap_cyan": "textures/entity/hs/veltrap_cyan",
+        "veltrap_purple": "textures/entity/hs/veltrap_purple",
+        "veltrap_blue": "textures/entity/hs/veltrap_blue",
+        "veltrap_brown": "textures/entity/hs/veltrap_brown",
+        "veltrap_green": "textures/entity/hs/veltrap_green",
+        "veltrap_red": "textures/entity/hs/veltrap_red",
+        "veltrap_black": "textures/entity/hs/veltrap_black"
       },
       "geometry": {
-        "default": "geometry.horse.v3",
+        "default": "geometry.hs_horse",
         "baby": "geometry.horse.baby"
       },
       "animations": {
@@ -41,7 +59,8 @@
         "rear": "animation.horse.v3.rear",
         "rear_up": "animation.hs.rear_up",
         "tail": "animation.horse.v3.tail",
-        "look_at_player": "animation.horse.v3.look_at_player"
+        "look_at_player": "animation.horse.v3.look_at_player",
+        "wings": "animation.hs.wings"
       },
       "scripts": {
         "initialize": [
@@ -77,6 +96,9 @@
           },
           {
             "tail": "variable.shake_tail"
+          },
+          {
+            "wings": "!query.is_baby"
           }
         ],
         "scale": "query.is_baby ? 2.0 : 1.0"

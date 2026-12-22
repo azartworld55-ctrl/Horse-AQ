@@ -38,6 +38,9 @@
     "hs_contract_book": {
       "textures": "textures/items/hs_contract_book"
     },
+    "hs_name_book": {
+      "textures": "textures/items/hs_name_book"
+    },
     "hs_saddle_race": {
       "textures": "textures/items/hs_saddle_race"
     },

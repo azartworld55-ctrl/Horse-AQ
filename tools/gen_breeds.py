@@ -24,6 +24,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 BREEDS_JSON = ROOT / "src/breeds.json"
 REF = ROOT / "docs/reference/resource_pack/textures/entity/horse2/horse_brown.png"
 BABY_REF = ROOT / "docs/reference/resource_pack/textures/entity/horse2/horse_brown_baby.png"
+HORSE_GEO_SRC = ROOT / "tools/horse_v3_base.geo.json"
 BP = ROOT / "packs/behavior_pack"
 RP = ROOT / "packs/resource_pack"
 TEX_OUT = RP / "textures/entity/hs"
@@ -162,6 +163,11 @@ def entity_json(breed):
                 "spawn_category": "creature",
                 "is_spawnable": True,
                 "is_summonable": True,
+                "properties": {
+                    "hs:veltrap": {"type": "int", "range": [0, 16], "default": 0, "client_sync": True},
+                    "hs:lamp": {"type": "bool", "default": False, "client_sync": True},
+                    "hs:bags": {"type": "bool", "default": False, "client_sync": True},
+                },
             },
             "component_groups": {
                 g + "baby": {
@@ -335,14 +341,42 @@ CLIENT_SCRIPTS = {
         {"rear_up": "query.is_standing && !query.is_baby"},
         {"eat": "!query.is_standing"},
         {"tail": "variable.shake_tail"},
+        {"wings": "!query.is_baby"},
     ],
     "scale": "query.is_baby ? 2.0 : 1.0",
 }
 
 
+MAGIC_TEXTURES = {
+    "pegasus": "extras_wings",
+    "infernal": "extras_horn_ash",
+    "phantom_steed": "extras_horn_storm",
+    "unicorn": "extras_horn_unicorn",
+}
+
+ARMOR_KEYS = ["none", "leather", "iron", "gold", "diamond", "copper", "netherite", "emerald"]
+MARKINGS_KEYS = ["none", "white", "whitefield", "whitedots", "blackdots"]
+
+
 def client_entity_json(breed):
     ident = f"{NS}:{breed['id']}"
-    horse2 = "textures/entity/horse2"
+    tex = f"textures/entity/{NS}"
+    textures = {
+        "base": f"{tex}/{breed['id']}",
+        "baby_base": f"{tex}/{breed['id']}_baby",
+        "none": f"{tex}/extras_none",
+        "magic": f"{tex}/{MAGIC_TEXTURES.get(breed['id'], 'extras_none')}",
+        "lamp_none": f"{tex}/extras_none",
+        "lamp": f"{tex}/extras_lamp",
+        "bags_none": f"{tex}/extras_none",
+        "bags": f"{tex}/extras_bags",
+    }
+    for mk in MARKINGS_KEYS:
+        textures[f"markings_{mk}"] = f"{tex}/markings_{mk}"
+    for ak in ARMOR_KEYS:
+        textures[f"armor_{ak}"] = f"{tex}/armor_{ak}"
+    for cid, _cru, _col in VELTRAP_COLORS:
+        textures[f"veltrap_{cid}"] = f"{tex}/veltrap_{cid}"
     return {
         "format_version": "1.10.0",
         "minecraft:client_entity": {
@@ -350,28 +384,8 @@ def client_entity_json(breed):
                 "identifier": ident,
                 "min_engine_version": "1.17.10",
                 "materials": {"default": "horse_leather_armor"},
-                "textures": {
-                    "base": f"textures/entity/{NS}/{breed['id']}",
-                    "baby_base": f"textures/entity/{NS}/{breed['id']}_baby",
-                    "markings_none": f"{horse2}/horse_markings_none",
-                    "markings_white": f"{horse2}/horse_markings_white",
-                    "markings_whitefield": f"{horse2}/horse_markings_whitefield",
-                    "markings_whitedots": f"{horse2}/horse_markings_whitedots",
-                    "markings_blackdots": f"{horse2}/horse_markings_blackdots",
-                    "baby_markings_white": f"{horse2}/baby_horse_markings_white",
-                    "baby_markings_whitefield": f"{horse2}/baby_horse_markings_whitefield",
-                    "baby_markings_whitedots": f"{horse2}/baby_horse_markings_whitedots",
-                    "baby_markings_blackdots": f"{horse2}/baby_horse_markings_blackdots",
-                    "armor_none": f"{horse2}/armor/horse_armor_none",
-                    "armor_leather": f"{horse2}/armor/horse_armor_leather",
-                    "armor_iron": f"{horse2}/armor/horse_armor_iron",
-                    "armor_gold": f"{horse2}/armor/horse_armor_gold",
-                    "armor_diamond": f"{horse2}/armor/horse_armor_diamond",
-                    "armor_copper": f"{horse2}/armor/horse_armor_copper",
-                    "armor_netherite": f"{horse2}/armor/horse_armor_netherite",
-                    "armor_emerald": f"textures/entity/{NS}/armor_emerald",
-                },
-                "geometry": {"default": "geometry.horse.v3", "baby": "geometry.horse.baby"},
+                "textures": textures,
+                "geometry": {"default": "geometry.hs_horse", "baby": "geometry.horse.baby"},
                 "animations": {
                     "baby_transform": "animation.horse.v3.baby_transform",
                     "walk": "animation.horse.v3.walk",
@@ -382,6 +396,7 @@ def client_entity_json(breed):
                     "rear_up": "animation.hs.rear_up",
                     "tail": "animation.horse.v3.tail",
                     "look_at_player": "animation.horse.v3.look_at_player",
+                    "wings": "animation.hs.wings",
                 },
                 "scripts": CLIENT_SCRIPTS,
                 "render_controllers": ["controller.render.horse_hs"],
@@ -401,43 +416,32 @@ def render_controller_json():
                     {"Bit*": "query.is_saddled"},
                     {"Bridle": "query.is_saddled"},
                     {"Reins*": "query.is_saddled && query.has_rider"},
-                    {"Bag*": False},
+                    {"Bag*": "query.property('hs:bags') && !query.is_baby"},
                     {"MuleEar*": False},
+                    {"Blanket": "query.property('hs:veltrap') > 0 && !query.is_baby"},
+                    {"Lamp": "query.property('hs:lamp') && !query.is_baby"},
+                    {"Wing*": True},
+                    {"Horn*": True},
                 ],
                 "arrays": {
                     "textures": {
-                        "Array.markings": [
-                            "Texture.markings_none",
-                            "Texture.markings_white",
-                            "Texture.markings_whitefield",
-                            "Texture.markings_whitedots",
-                            "Texture.markings_blackdots",
-                        ],
-                        "Array.baby_markings": [
-                            "Texture.markings_none",
-                            "Texture.baby_markings_white",
-                            "Texture.baby_markings_whitefield",
-                            "Texture.baby_markings_whitedots",
-                            "Texture.baby_markings_blackdots",
-                        ],
-                        "Array.armor": [
-                            "Texture.armor_none",
-                            "Texture.armor_leather",
-                            "Texture.armor_iron",
-                            "Texture.armor_gold",
-                            "Texture.armor_diamond",
-                            "Texture.armor_copper",
-                            "Texture.armor_netherite",
-                            "Texture.armor_emerald",
-                        ],
+                        "Array.markings": [f"Texture.markings_{mk}" for mk in MARKINGS_KEYS],
+                        "Array.armor": [f"Texture.armor_{ak}" for ak in ARMOR_KEYS],
+                        "Array.veltrap": ["Texture.veltrap_none"] + [f"Texture.veltrap_{cid}" for cid, _ru, _col in VELTRAP_COLORS],
+                        "Array.lamp": ["Texture.lamp_none", "Texture.lamp"],
+                        "Array.bags": ["Texture.bags_none", "Texture.bags"],
                     }
                 },
                 "geometry": "query.is_baby ? Geometry.baby : Geometry.default",
                 "materials": [{"*": "Material.default"}],
                 "textures": [
                     "query.is_baby ? Texture.baby_base : Texture.base",
-                    "query.is_baby ? Array.baby_markings[query.mark_variant] : Array.markings[query.mark_variant]",
-                    "query.is_baby ? Texture.armor_none : Array.armor[variable.armor_texture_slot]",
+                    "query.is_baby ? Texture.none : Array.markings[query.mark_variant]",
+                    "query.is_baby ? Texture.none : Array.armor[variable.armor_texture_slot]",
+                    "query.is_baby ? Texture.none : Texture.magic",
+                    "query.is_baby ? Texture.none : Array.veltrap[query.property('hs:veltrap')]",
+                    "query.is_baby ? Texture.none : Array.lamp[query.property('hs:lamp')]",
+                    "query.is_baby ? Texture.none : Array.bags[query.property('hs:bags')]",
                 ],
                 "color": {
                     "r": "variable.armor_texture_slot ? query.armor_color_slot(4, 0) : this",
@@ -667,6 +671,7 @@ ITEMS = [
     ("mythic_horn", "Мифический рог", "Mythic Horn", "equipment", "horn", "#e8d27a", "#7a5a9a", "#fff2a8"),
     ("horse_scroll", "Свиток лошадей", "Horse Scroll", "equipment", "scroll", "#efe2bd", "#7a5a2a", "#c9a85a"),
     ("contract_book", "Книга контрактов", "Contract Book", "equipment", "book", "#8a5a2a", "#efe2bd", "#c9a85a"),
+    ("name_book", "Книга кличек", "Name Book", "equipment", "book", "#3a5a8a", "#efe2bd", "#f0d27a"),
     ("saddle_race", "Скаковое седло", "Racing Saddle", "equipment", "saddle", "#b8562a", "#f0d27a", "#3a2a1a"),
     ("saddle_battle", "Боевое седло", "Battle Saddle", "equipment", "saddle", "#575b63", "#d9d9d9", "#2a2d33"),
     ("saddle_pack", "Вьючное седло", "Pack Saddle", "equipment", "saddle", "#8a6a3a", "#c9b27a", "#4a3a20"),
@@ -725,6 +730,7 @@ RECIPES = {
     "mythic_horn": {"shapeless": ["goat_horn", "diamond", "gold_ingot"], "result": "hs:mythic_horn", "count": 1},
     "horse_scroll": {"shapeless": ["paper", "paper", "feather"], "result": "hs:horse_scroll", "count": 1},
     "contract_book": {"shapeless": ["book", "paper", "feather"], "result": "hs:contract_book", "count": 1},
+    "name_book": {"shapeless": ["book", "paper", "gold_nugget"], "result": "hs:name_book", "count": 1},
     "saddle_race": {"shapeless": ["saddle", "leather", "feather"], "result": "hs:saddle_race", "count": 1},
     "saddle_battle": {"shapeless": ["saddle", "iron_ingot", "leather"], "result": "hs:saddle_battle", "count": 1},
     "saddle_pack": {"shapeless": ["saddle", "chest", "leather"], "result": "hs:saddle_pack", "count": 1},
@@ -957,10 +963,267 @@ def make_emerald_armor():
     return img
 
 
+# --------------------------------------------------------------------------
+# Horse geometry and overlay textures (wings, horns, gear, armor, markings)
+# --------------------------------------------------------------------------
+
+
+def _wide():
+    return Image.new("RGBA", (128, 64), (0, 0, 0, 0))
+
+
+def _wide_coat(img):
+    out = _wide()
+    out.paste(img.convert("RGBA"), (0, 0))
+    return out
+
+
+def _pack_extras(sizes):
+    placed = {}
+    x, y, row_h = 64, 0, 0
+    for name, w, h in sizes:
+        if x + w > 128:
+            x = 64
+            y += row_h
+            row_h = 0
+        placed[name] = (x, y, w, h)
+        x += w
+        row_h = max(row_h, h)
+    return placed
+
+
+EXTRAS_SIZES = [("wing_main", 20, 11), ("wing_low", 16, 6), ("horn", 8, 8), ("lamp", 8, 6), ("blanket", 45, 21), ("bag", 24, 15)]
+EXTRAS_UV = _pack_extras(EXTRAS_SIZES)
+
+
+def build_horse_geometry():
+    geo = json.loads(HORSE_GEO_SRC.read_text(encoding="utf-8"))
+    g = geo["minecraft:geometry"][0]
+    g["description"]["identifier"] = "geometry.hs_horse"
+    g["description"]["texture_width"] = 128
+    g["description"]["texture_height"] = 64
+    bones = [b for b in g["bones"] if b["name"] not in ("BagL", "BagR")]
+
+    def add(name, parent, pivot, cubes):
+        bones.append({"name": name, "parent": parent, "pivot": pivot, "cubes": cubes})
+
+    def uvz(zone):
+        u, v, _w, _h = EXTRAS_UV[zone]
+        return [u, v]
+
+    add("BagL", "Body", [5, 20, 6], [{"origin": [5, 13, 2], "size": [4, 7, 8], "uv": uvz("bag")}])
+    add("BagR", "Body", [-5, 20, 6], [{"origin": [-9, 13, 2], "size": [4, 7, 8], "uv": uvz("bag"), "mirror": True}])
+    add("WingL", "Body", [4.5, 20, 2], [
+        {"origin": [5, 20, -2], "size": [9, 10, 1], "uv": uvz("wing_main")},
+        {"origin": [5, 17, 3], "size": [7, 5, 1], "uv": uvz("wing_low")},
+    ])
+    add("WingR", "Body", [-4.5, 20, 2], [
+        {"origin": [-14, 20, -2], "size": [9, 10, 1], "uv": uvz("wing_main"), "mirror": True},
+        {"origin": [-12, 17, 3], "size": [7, 5, 1], "uv": uvz("wing_low"), "mirror": True},
+    ])
+    add("HornL", "Head", [2, 33, -8], [{"origin": [1.5, 33, -9], "size": [2, 6, 2], "uv": uvz("horn")}])
+    add("HornR", "Head", [-2, 33, -8], [{"origin": [-3.5, 33, -9], "size": [2, 6, 2], "uv": uvz("horn"), "mirror": True}])
+    add("Blanket", "Body", [0, 16, 3], [{"origin": [-5.2, 12, -3], "size": [10.4, 8.5, 12], "uv": uvz("blanket")}])
+    add("Lamp", "Saddle", [5.2, 22, -2], [{"origin": [4.2, 21, -3], "size": [2, 4, 2], "uv": uvz("lamp")}])
+    g["bones"] = bones
+    return geo
+
+
+def _fill_zone(img, zone, fn):
+    u, v, w, h = EXTRAS_UV[zone]
+    px = img.load()
+    for yy in range(h):
+        for xx in range(w):
+            c = fn(xx, yy, w, h)
+            if c and c[3] > 0:
+                px[u + xx, v + yy] = c
+
+
+def make_extras_none():
+    return _wide()
+
+
+def make_extras_wings():
+    img = _wide()
+
+    def feather(x, y, w, h):
+        t = y / max(1, h - 1)
+        if x in (0, w - 1) or y == h - 1:
+            return (188, 200, 220, 255)
+        if y % 3 == 0:
+            return (205, 215, 232, 255)
+        r = 248 - int(20 * t)
+        return (r, r - 4, r - 12, 255)
+
+    _fill_zone(img, "wing_main", feather)
+    _fill_zone(img, "wing_low", feather)
+    return img
+
+
+def make_horn(low, high):
+    img = _wide()
+
+    def fn(x, y, w, h):
+        t = y / max(1, h - 1)
+        c = tuple(int(low[i] + (high[i] - low[i]) * t) for i in range(3))
+        if x <= 0:
+            c = tuple(max(0, v - 30) for v in c)
+        return (*c, 255)
+
+    _fill_zone(img, "horn", fn)
+    return img
+
+
+def make_extras_lamp():
+    img = _wide()
+
+    def fn(x, y, w, h):
+        if y in (0, h - 1) or x in (0, w - 1):
+            return (58, 52, 46, 255)
+        if 1 <= y <= 2:
+            return (98, 84, 60, 255)
+        if 2 <= x <= w - 3 and 2 <= y <= h - 3:
+            return (255, 224, 110, 255) if (x + y) % 2 else (255, 196, 70, 255)
+        return (76, 64, 52, 255)
+
+    _fill_zone(img, "lamp", fn)
+    return img
+
+
+def make_extras_bags():
+    img = _wide()
+
+    def fn(x, y, w, h):
+        if y < 2 or y == h - 1:
+            return (86, 56, 30, 255)
+        if x in (w // 2 - 1, w // 2) and y > 2:
+            return (214, 180, 90, 255)
+        return (132, 86, 46, 255) if (x * 7 + y * 13) % 5 else (120, 76, 40, 255)
+
+    _fill_zone(img, "bag", fn)
+    return img
+
+
+def make_veltrap(color_hex):
+    img = _wide()
+    base = hex_rgb(color_hex)
+    dark = tuple(max(0, int(v * 0.72)) for v in base)
+
+    def fn(x, y, w, h):
+        if y <= 1 or y >= h - 2:
+            return (238, 232, 214, 255)
+        if (x // 3 + y // 3) % 2 == 0:
+            return (*base, 255)
+        return (*dark, 255)
+
+    _fill_zone(img, "blanket", fn)
+    return img
+
+
+def _horse_rects():
+    geo = json.loads(HORSE_GEO_SRC.read_text(encoding="utf-8"))
+    g = geo["minecraft:geometry"][0]
+    rects = {}
+    for b in g["bones"]:
+        for c in b.get("cubes", []):
+            sx, sy, sz = [int(round(v)) for v in c["size"]]
+            u, v = [int(round(t)) for t in c["uv"]]
+            rects.setdefault(b["name"], []).append((u, v, 2 * (sx + sz), sz + sy))
+    return rects
+
+
+HORSE_RECTS = _horse_rects()
+
+
+def make_markings(kind):
+    img = _wide()
+    if kind == "none":
+        return img
+    px = img.load()
+    rects = []
+    for name in ("Body", "Neck", "Head", "Muzzle", "LegBL", "LegBR", "LegFL", "LegFR", "Tail"):
+        rects += HORSE_RECTS.get(name, [])
+    seeds = {"white": (1, 0.10), "whitefield": (2, 0.26), "whitedots": (3, 0.08), "blackdots": (4, 0.08)}
+    seed, dens = seeds.get(kind, (1, 0.1))
+    col = (38, 32, 30) if kind == "blackdots" else (246, 246, 246)
+    for (u, v, w, h) in rects:
+        for y in range(v, min(64, v + h)):
+            for x in range(u, min(64, u + w)):
+                n = _hash(x // 2, y // 2, seed)
+                ok = n < dens
+                if ok and kind in ("white", "whitefield"):
+                    ok = _hash(x // 4, y // 4, seed + 7) < 0.75
+                if ok:
+                    px[x, y] = (*col, 255)
+    return img
+
+
+ARMOR_PALETTES = {
+    "leather": ((139, 90, 43), (176, 124, 68)),
+    "iron": ((196, 200, 206), (238, 241, 245)),
+    "gold": ((238, 204, 68), (255, 240, 150)),
+    "diamond": ((86, 216, 210), (188, 255, 250)),
+    "copper": ((198, 120, 70), (240, 172, 112)),
+    "netherite": ((72, 67, 78), (122, 117, 132)),
+    "emerald": ((58, 188, 104), (150, 240, 176)),
+}
+
+
+def make_armor(kind):
+    img = _wide()
+    if kind == "none":
+        return img
+    base, light = ARMOR_PALETTES[kind]
+    dark = tuple(max(0, int(v * 0.7)) for v in base)
+    px = img.load()
+    for (u, v, w, h) in HORSE_RECTS["Body"]:
+        for y in range(v, min(64, v + h)):
+            for x in range(u, min(64, u + w)):
+                c = base
+                if (y - v) in (0, h - 1) or (x - u) in (0, w - 1):
+                    c = light
+                elif (x - u) % 6 == 2 and (y - v) % 6 == 2:
+                    c = dark
+                elif (x - u) % 8 == 0:
+                    c = light if (x + y) % 3 else base
+                px[x, y] = (*c, 255)
+    for (u, v, w, h) in HORSE_RECTS["Head"]:
+        for y in range(v, min(v + 4, 64)):
+            for x in range(u, min(64, u + w)):
+                c = light if (x - u) % 5 == 0 else base
+                px[x, y] = (*c, 255)
+    return img
+
+
+def write_horse_visuals():
+    dump(RP / "models/entity" / "hs_horse.geo.json", build_horse_geometry())
+    make_extras_none().save(TEX_OUT / "extras_none.png")
+    make_extras_wings().save(TEX_OUT / "extras_wings.png")
+    make_horn((70, 30, 24), (255, 170, 60)).save(TEX_OUT / "extras_horn_ash.png")
+    make_horn((40, 50, 90), (200, 230, 255)).save(TEX_OUT / "extras_horn_storm.png")
+    make_horn((170, 130, 40), (255, 246, 190)).save(TEX_OUT / "extras_horn_unicorn.png")
+    make_extras_lamp().save(TEX_OUT / "extras_lamp.png")
+    make_extras_bags().save(TEX_OUT / "extras_bags.png")
+    for mk in MARKINGS_KEYS:
+        make_markings(mk).save(TEX_OUT / f"markings_{mk}.png")
+    for ak in ARMOR_KEYS:
+        make_armor(ak).save(TEX_OUT / f"armor_{ak}.png")
+    for cid, _ru, col in VELTRAP_COLORS:
+        make_veltrap(col).save(TEX_OUT / f"veltrap_{cid}.png")
+
+
 def write_animations():
     data = {
         "format_version": "1.8.0",
         "animations": {
+            "animation.hs.wings": {
+                "loop": True,
+                "animation_length": 0.6,
+                "bones": {
+                    "WingL": {"rotation": {"0.0": [0, 0, -12], "0.3": [0, 0, 24], "0.6": [0, 0, -12]}},
+                    "WingR": {"rotation": {"0.0": [0, 0, 12], "0.3": [0, 0, -24], "0.6": [0, 0, 12]}},
+                },
+            },
             "animation.hs.gallop": {
                 "loop": True,
                 "animation_length": 0.4,
@@ -1247,7 +1510,7 @@ def main():
         bid = br["id"]
         dump(BP / "entities" / f"{NS}_{bid}.json", entity_json(br))
         dump(RP / "entity" / f"{NS}_{bid}.entity.json", client_entity_json(br))
-        make_coat(src, br, i + 1).save(TEX_OUT / f"{bid}.png")
+        _wide_coat(make_coat(src, br, i + 1)).save(TEX_OUT / f"{bid}.png")
         make_coat(baby_src, br, i + 1).save(TEX_OUT / f"{bid}_baby.png")
 
     dump(RP / "render_controllers" / f"{NS}.render_controllers.json", render_controller_json())
@@ -1261,7 +1524,14 @@ def main():
     make_skin("#c98a5a", "#5a4030", "#5a5a62").save(TEX_OUT / "farrier.png")
 
     # --- utility entities ---
-    dump(BP / "entities" / f"{NS}_cart.json", utility_bp("cart", inventory=54))
+    dump(BP / "entities" / f"{NS}_cart.json", utility_bp("cart", inventory=54, extra_components={
+        "minecraft:rideable": {
+            "seat_count": 2,
+            "family_types": ["player"],
+            "interact_text": "action.interact.ride.horse",
+            "seats": [{"position": [0.0, 1.3, 0.4]}, {"position": [0.0, 1.3, -0.4]}],
+        },
+    }))
     dump(RP / "entity" / f"{NS}_cart.entity.json", utility_client("cart", "cart"))
     dump(RP / "models/entity" / "hs_cart.geo.json", utility_geo("cart"))
     utility_texture("#8a6a3a", "#5a4020", "#d9c08a").save(TEX_OUT / "cart.png")
@@ -1284,8 +1554,8 @@ def main():
     dump(RP / "models/entity" / "hs_plow.geo.json", utility_geo("plow"))
     utility_texture("#8a8a8a", "#5a5a5a", "#c9c9c9").save(TEX_OUT / "plow.png")
 
-    # --- emerald armor texture + custom animations ---
-    make_emerald_armor().save(TEX_OUT / "armor_emerald.png")
+    # --- horse geometry, wings/horns/gear/armor overlays + custom animations ---
+    write_horse_visuals()
     write_animations()
 
     # --- items ---

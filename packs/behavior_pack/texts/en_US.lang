@@ -45,6 +45,7 @@ item.hs:lasso.name=Lasso
 item.hs:mythic_horn.name=Mythic Horn
 item.hs:horse_scroll.name=Horse Scroll
 item.hs:contract_book.name=Contract Book
+item.hs:name_book.name=Name Book
 item.hs:saddle_race.name=Racing Saddle
 item.hs:saddle_battle.name=Battle Saddle
 item.hs:saddle_pack.name=Pack Saddle

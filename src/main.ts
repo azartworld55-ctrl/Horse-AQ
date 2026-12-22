@@ -7,7 +7,7 @@ import { onBreakBlock, onInteractBlock } from "./world";
 const PREFIX = "hs";
 
 system.runTimeout(() => {
-  world.sendMessage(`§6[Табуны и Сёдла] §rмод v1.1 загружен. Пород: ${BREEDS.length} (мифических: ${MYTHICAL_BREEDS.length}).`);
+  world.sendMessage(`§6[Табуны и Сёдла] §rмод v1.5 загружен. Пород: ${BREEDS.length} (мифических: ${MYTHICAL_BREEDS.length}).`);
 }, 40);
 
 startSystems();

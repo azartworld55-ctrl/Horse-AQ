@@ -65,10 +65,112 @@ export function onBreakBlock(ev: any): void {
   }
 }
 
+const ENCH_RU: Record<string, string> = {
+  protection: "Защита",
+  fire_protection: "Огнеупорность",
+  feather_falling: "Невесомость",
+  projectile_protection: "Защита от снарядов",
+  blast_protection: "Защита от взрывов",
+  thorns: "Шипы",
+  unbreaking: "Прочность",
+};
+
+function applyAnvilEnchant(p: any, b: any): void {
+  try {
+    const inv = p.getComponent("minecraft:inventory")?.container;
+    const held = inv?.getItem(p.selectedSlotIndex);
+    if (!held) return;
+    const enchComp: any = held.getComponent("minecraft:enchantable");
+    const list: any[] = enchComp && typeof enchComp.getEnchantments === "function" ? enchComp.getEnchantments() : [];
+    if (list.length === 0) return;
+    const horses = b.dimension
+      .getEntities({ location: b.location, maxDistance: 6, families: ["horse"] })
+      .filter((h: any) => S.isTamed(h));
+    const h = horses.find((e: any) => {
+      try {
+        const hi: any = e.getComponent("minecraft:inventory");
+        return !!hi?.container?.getItem?.(1);
+      } catch {
+        return false;
+      }
+    });
+    if (!h) {
+      p.onScreenDisplay.setActionBar("⚒ Нужна приручённая лошадь в броне рядом с наковальней.");
+      return;
+    }
+    const pick = list[0];
+    const id = String(pick?.type?.id ?? pick?.id ?? "protection");
+    const lvl = Math.max(1, Math.min(3, Number(pick?.level ?? 1)));
+    let cur: any[] = [];
+    try {
+      const raw = h.getDynamicProperty(S.K.armorEnch) as string | undefined;
+      if (raw) {
+        const a = JSON.parse(raw);
+        if (Array.isArray(a)) cur = a;
+      }
+    } catch {
+      cur = [];
+    }
+    const ex = cur.find((e: any) => e.id === id);
+    if (ex) {
+      if (ex.lvl >= 3) {
+        p.onScreenDisplay.setActionBar(`⚒ У брони уже максимум: ${ENCH_RU[id] ?? id} 3 ур.`);
+        return;
+      }
+      ex.lvl = Math.min(3, ex.lvl + 1);
+    } else {
+      if (cur.length >= 3) {
+        p.onScreenDisplay.setActionBar("⚒ У брони уже 3 зачарования.");
+        return;
+      }
+      cur.push({ id, lvl });
+    }
+    h.setDynamicProperty(S.K.armorEnch, JSON.stringify(cur));
+    if (held.amount > 1) {
+      held.amount -= 1;
+      inv.setItem(p.selectedSlotIndex, held);
+    } else {
+      inv.setItem(p.selectedSlotIndex, undefined);
+    }
+    p.playSound("random.anvil_use");
+    b.dimension.spawnParticle("minecraft:villager_happy", { x: h.location.x, y: h.location.y + 1.4, z: h.location.z });
+    p.onScreenDisplay.setActionBar(`⚒ Броня усилена: ${ENCH_RU[id] ?? id} ${ex ? ex.lvl : lvl} ур.`);
+  } catch {
+    // ignore
+  }
+}
+
 export function onInteractBlock(ev: any): void {
   const p = ev.player;
   const b = ev.block;
-  if (!p || !b || b.typeId !== "hs:hitching_post") return;
+  if (!p || !b) return;
+  if (String(b.typeId).includes("anvil")) {
+    applyAnvilEnchant(p, b);
+    return;
+  }
+  if (b.typeId === "hs:feed_trough") {
+    try {
+      const horses = b.dimension
+        .getEntities({ location: b.location, maxDistance: 10, families: ["horse"] })
+        .filter((h: any) => S.isTamed(h) && !S.isBaby(h));
+      if (horses.length === 0) {
+        p.onScreenDisplay.setActionBar("🏠 Рядом нет приручённых лошадей, чтобы сделать кормушку домом.");
+        return;
+      }
+      const home = `${b.location.x},${b.location.y + 1},${b.location.z}`;
+      for (const h of horses) {
+        h.setDynamicProperty(S.K.home, home);
+        if (h.getDynamicProperty(S.K.mode) === "follow" || !h.getDynamicProperty(S.K.mode)) h.setDynamicProperty(S.K.mode, "stay");
+        h.dimension.spawnParticle("minecraft:heart_particle", { x: h.location.x, y: h.location.y + 1.4, z: h.location.z });
+      }
+      p.playSound("random.orb");
+      p.onScreenDisplay.setActionBar(`🏠 Кормушка стала домом для ${horses.length} лош. Лошади сами вернутся сюда.`);
+    } catch {
+      // ignore
+    }
+    return;
+  }
+  if (b.typeId !== "hs:hitching_post") return;
   try {
     const horses = b.dimension
       .getEntities({ location: b.location, maxDistance: 5, families: ["horse"] })

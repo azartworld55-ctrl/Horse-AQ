@@ -1,13 +1,17 @@
 import { world, system, ItemStack } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 import * as S from "./state";
-import { getBreed } from "./breeds";
+import { BREEDS, getBreed } from "./breeds";
+import { grant } from "./achievements";
 
 export interface ActiveQuest {
   id: string;
   breed?: string;
   prog: number;
   done?: boolean;
+  tr?: number;
+  tz?: number;
+  t0?: number;
 }
 
 interface QuestDef {
@@ -73,7 +77,77 @@ const QUESTS: QuestDef[] = [
     emeralds: 10,
     reward: [["minecraft:golden_apple", 2], ["hs:mythic_horn", 1]],
   },
+  {
+    id: "feed5",
+    title: () => "Накорми 5 лошадей",
+    desc: () => "Покорми 5 лошадей вкусностями: яблоко, морковь, овёс, клевер, мешанка.",
+    need: 5,
+    emeralds: 4,
+    reward: [["hs:sugar_cube", 2]],
+  },
+  {
+    id: "caravan",
+    title: () => "Проведи караван до точки",
+    desc: (q) => `Прицепи грузовую телегу к лошади и приведи караван к точке X ${Math.round(q.tr ?? 0)}, Z ${Math.round(q.tz ?? 0)}.`,
+    need: 1,
+    emeralds: 8,
+    reward: [["hs:iron_horseshoe", 1], ["hs:oat_mash", 2]],
+  },
+  {
+    id: "foal",
+    title: () => "Найди потерянного жеребёнка",
+    desc: () => "Жеребёнок потерялся в округе. Найди его и подойди поближе.",
+    need: 1,
+    emeralds: 6,
+    reward: [["minecraft:golden_apple", 2]],
+  },
 ];
+
+function spawnLostFoal(player: any): void {
+  try {
+    const normal = BREEDS.filter((b) => !b.mythical);
+    const br = normal[Math.floor(Math.random() * normal.length)];
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 32 + Math.random() * 20;
+    const loc = player.location;
+    const x = Math.floor(loc.x + Math.cos(angle) * dist);
+    const z = Math.floor(loc.z + Math.sin(angle) * dist);
+    let y = Math.floor(loc.y);
+    const dim = player.dimension;
+    for (let dy = 12; dy >= -12; dy--) {
+      const b = dim.getBlock({ x, y: Math.floor(loc.y) + dy, z });
+      if (b && b.isSolid) {
+        y = Math.floor(loc.y) + dy + 1;
+        break;
+      }
+    }
+    const foal = dim.spawnEntity(`hs:${br.id}`, { x: x + 0.5, y, z: z + 0.5 });
+    try {
+      foal.triggerEvent("minecraft:entity_born");
+    } catch {
+      // ignore
+    }
+    foal.addTag("hs_lost_foal");
+    try {
+      foal.setDynamicProperty(S.K.foal, player.id);
+    } catch {
+      // ignore
+    }
+    try {
+      foal.nameTag = "Потерянный жеребёнок";
+    } catch {
+      // ignore
+    }
+    const ns = x > loc.x ? (z > loc.z ? "юго-восток" : "северо-восток") : (z > loc.z ? "юго-запад" : "северо-запад");
+    try {
+      player.onScreenDisplay.setActionBar(`🐴 Жеребёнок потерялся в ${Math.round(dist)} блоках на ${ns} (X ${x}, Z ${z}).`);
+    } catch {
+      // ignore
+    }
+  } catch {
+    // ignore
+  }
+}
 
 function breedRu(id: string | undefined): string {
   if (!id) return "?";
@@ -164,10 +238,16 @@ export function questEvent(player: any, kind: string, data?: string): void {
   const q = getQuest(player);
   if (!q) return;
   let changed = false;
-  if (q.id === kind) {
+  const match = q.id === kind || (q.id === "feed5" && kind === "feed");
+  if (match) {
     if (kind === "sell_breed") {
       if (data && q.breed === data) {
         q.prog = 1;
+        changed = true;
+      }
+    } else if (kind === "feed") {
+      if (!q.done) {
+        q.prog = Math.min(defOf(q.id)?.need ?? 5, q.prog + 1);
         changed = true;
       }
     } else if (kind !== "ride" && !q.done) {
@@ -225,6 +305,54 @@ export function tickQuests(): void {
     if (mounted && q && q.id === "oats" && !q.done) {
       // oats progress is counted from the inventory when needed
     }
+    if (mounted && q && q.id === "caravan" && !q.done && q.tr !== undefined && q.tz !== undefined) {
+      const d = Math.sqrt((loc.x - q.tr) ** 2 + (loc.z - q.tz) ** 2);
+      if (d < 8) {
+        let pull: any;
+        try {
+          const h = (p.getComponent("minecraft:riding") as any)?.entityRidingOn;
+          pull = h?.getDynamicProperty(S.K.pull);
+        } catch {
+          pull = undefined;
+        }
+        if (pull) {
+          q.done = true;
+          notifyDone(p, q);
+          saveQuest(p, q);
+        } else {
+          try {
+            p.onScreenDisplay.setActionBar("🛞 Ты на месте! Но телега не прицеплена к лошади.");
+          } catch {
+            // ignore
+          }
+        }
+      }
+    }
+    if (q && q.id === "foal" && !q.done) {
+      let foal: any;
+      try {
+        foal = p.dimension
+          .getEntities({ tags: ["hs_lost_foal"], location: loc, maxDistance: 90 })
+          .find((e: any) => e.getDynamicProperty(S.K.foal) === p.id);
+      } catch {
+        foal = undefined;
+      }
+      if (!foal) {
+        if (!q.t0 || Date.now() - q.t0 > 30000) {
+          spawnLostFoal(p);
+          q.t0 = Date.now();
+          saveQuest(p, q);
+        }
+      } else {
+        const dx = foal.location.x - loc.x;
+        const dz = foal.location.z - loc.z;
+        if (dx * dx + dz * dz < 36) {
+          q.done = true;
+          notifyDone(p, q);
+          saveQuest(p, q);
+        }
+      }
+    }
     try {
       p.setDynamicProperty(S.K.lastPos, `${loc.x},${loc.y},${loc.z}`);
     } catch {
@@ -254,7 +382,15 @@ export function acceptRandomQuest(player: any): void {
   const d = pool[Math.floor(Math.random() * pool.length)];
   const q: ActiveQuest = { id: d.id, prog: 0 };
   if (d.id === "sell_breed") q.breed = NORMAL_BREEDS[Math.floor(Math.random() * NORMAL_BREEDS.length)];
+  if (d.id === "caravan") {
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 110 + Math.random() * 70;
+    q.tr = Math.round(player.location.x + Math.cos(angle) * dist);
+    q.tz = Math.round(player.location.z + Math.sin(angle) * dist);
+  }
+  if (d.id === "foal") q.t0 = Date.now();
   saveQuest(player, q);
+  if (d.id === "foal") spawnLostFoal(player);
   try {
     player.setDynamicProperty(S.K.lastQuest, d.id);
   } catch {
@@ -283,6 +419,25 @@ export function turnInQuest(player: any): boolean {
   qGive(player, "minecraft:emerald", d.emeralds);
   for (const [id, n] of d.reward) qGive(player, id, n);
   saveQuest(player, undefined);
+  if (q.id === "foal") {
+    try {
+      const foal = player.dimension
+        .getEntities({ tags: ["hs_lost_foal"], location: player.location, maxDistance: 12 })
+        .find((e: any) => e.getDynamicProperty(S.K.foal) === player.id);
+      if (foal) {
+        foal.removeTag("hs_lost_foal");
+        foal.setDynamicProperty(S.K.foal, undefined);
+        foal.setDynamicProperty(S.K.tamed, true);
+        foal.setDynamicProperty(S.K.owner, player.id);
+        S.setNum(foal, S.K.trust, 2);
+        foal.nameTag = "Найдёныш";
+        player.dimension.spawnParticle("minecraft:heart_particle", { x: foal.location.x, y: foal.location.y + 1, z: foal.location.z });
+      }
+    } catch {
+      // ignore
+    }
+    grant(player, "foal_found");
+  }
   player.playSound("random.levelup");
   player.onScreenDisplay.setActionBar(`🏆 Контракт сдан! Награда: ${d.emeralds} изумрудов и подарки.`);
   return true;

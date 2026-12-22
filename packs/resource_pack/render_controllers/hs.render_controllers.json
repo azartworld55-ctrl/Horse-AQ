@@ -16,10 +16,22 @@
           "Reins*": "query.is_saddled && query.has_rider"
         },
         {
-          "Bag*": false
+          "Bag*": "query.property('hs:bags') && !query.is_baby"
         },
         {
           "MuleEar*": false
+        },
+        {
+          "Blanket": "query.property('hs:veltrap') > 0 && !query.is_baby"
+        },
+        {
+          "Lamp": "query.property('hs:lamp') && !query.is_baby"
+        },
+        {
+          "Wing*": true
+        },
+        {
+          "Horn*": true
         }
       ],
       "arrays": {
@@ -31,13 +43,6 @@
             "Texture.markings_whitedots",
             "Texture.markings_blackdots"
           ],
-          "Array.baby_markings": [
-            "Texture.markings_none",
-            "Texture.baby_markings_white",
-            "Texture.baby_markings_whitefield",
-            "Texture.baby_markings_whitedots",
-            "Texture.baby_markings_blackdots"
-          ],
           "Array.armor": [
             "Texture.armor_none",
             "Texture.armor_leather",
@@ -47,6 +52,33 @@
             "Texture.armor_copper",
             "Texture.armor_netherite",
             "Texture.armor_emerald"
+          ],
+          "Array.veltrap": [
+            "Texture.veltrap_none",
+            "Texture.veltrap_white",
+            "Texture.veltrap_orange",
+            "Texture.veltrap_magenta",
+            "Texture.veltrap_light_blue",
+            "Texture.veltrap_yellow",
+            "Texture.veltrap_lime",
+            "Texture.veltrap_pink",
+            "Texture.veltrap_gray",
+            "Texture.veltrap_light_gray",
+            "Texture.veltrap_cyan",
+            "Texture.veltrap_purple",
+            "Texture.veltrap_blue",
+            "Texture.veltrap_brown",
+            "Texture.veltrap_green",
+            "Texture.veltrap_red",
+            "Texture.veltrap_black"
+          ],
+          "Array.lamp": [
+            "Texture.lamp_none",
+            "Texture.lamp"
+          ],
+          "Array.bags": [
+            "Texture.bags_none",
+            "Texture.bags"
           ]
         }
       },
@@ -58,8 +90,12 @@
       ],
       "textures": [
         "query.is_baby ? Texture.baby_base : Texture.base",
-        "query.is_baby ? Array.baby_markings[query.mark_variant] : Array.markings[query.mark_variant]",
-        "query.is_baby ? Texture.armor_none : Array.armor[variable.armor_texture_slot]"
+        "query.is_baby ? Texture.none : Array.markings[query.mark_variant]",
+        "query.is_baby ? Texture.none : Array.armor[variable.armor_texture_slot]",
+        "query.is_baby ? Texture.none : Texture.magic",
+        "query.is_baby ? Texture.none : Array.veltrap[query.property('hs:veltrap')]",
+        "query.is_baby ? Texture.none : Array.lamp[query.property('hs:lamp')]",
+        "query.is_baby ? Texture.none : Array.bags[query.property('hs:bags')]"
       ],
       "color": {
         "r": "variable.armor_texture_slot ? query.armor_color_slot(4, 0) : this",

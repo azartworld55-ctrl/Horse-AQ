@@ -4,6 +4,8 @@ import * as S from "./state";
 import { openHorseMenu, openTraderMenu, openFarrierMenu, showScroll } from "./ui";
 import { showBondChange } from "./systems";
 import { openQuestMenu, questEvent } from "./quests";
+import { openNameBookMenu, openCartMenu, equipVeltrap, syncHorseVisuals } from "./extras";
+import { grant, recordTamedBreed } from "./achievements";
 
 const BREEDING_FOODS = new Set(["hs:oat_mash", "minecraft:golden_carrot", "hs:sugar_cube", "hs:sweet_carrot"]);
 
@@ -70,6 +72,7 @@ function tryBreed(player: any, h: any, itemId: string): boolean {
       player.playSound("mob.horse.breath");
       player.dimension.spawnParticle("minecraft:heart_particle", { x: loc.x, y: loc.y + 1.3, z: loc.z });
       player.onScreenDisplay.setActionBar(`🐴 Родился жеребёнок: ${S.breedLabel(baby)}!`);
+      grant(player, "breeder");
     } catch {
       // ignore
     }
@@ -152,7 +155,9 @@ function feedHorse(player: any, h: any, itemStack: any): boolean {
     h.dimension.spawnParticle("minecraft:heart_particle", { x: h.location.x, y: h.location.y + 1.4, z: h.location.z });
     player.playSound("mob.horse.eat");
     consumeHeld(player, itemStack);
+    questEvent(player, "feed");
     if (S.isTamed(h)) {
+      recordTamedBreed(player, breedOfEntity(h.typeId)?.id);
       const fav = favoriteOf(h);
       const oldLevel = S.bondLevel(h);
       const gain = fav === id ? food.bond * 2 : food.bond;
@@ -182,6 +187,10 @@ export function onInteractEntity(ev: any): void {
       if (!player.isSneaking) system.run(() => openFarrierMenu(player));
       return;
     }
+    if (target.typeId === "hs:cart") {
+      if (!player.isSneaking) system.run(() => openCartMenu(player, target));
+      return;
+    }
     if (!S.isHorseEntity(target)) return;
     S.assignTrait(target);
     if (player.isSneaking) {
@@ -190,6 +199,10 @@ export function onInteractEntity(ev: any): void {
     }
     const held = ev.itemStack;
     if (held) {
+      if (String(held.typeId).startsWith("hs:veltrap_")) {
+        equipVeltrap(player, target, held.typeId, () => consumeHeld(player, held));
+        return;
+      }
       feedHorse(player, target, held);
     }
   } catch {
@@ -344,6 +357,7 @@ function useCart(player: any, itemId: string): void {
     if (horse) {
       horse.setDynamicProperty("hs:pull", cart.id);
       player.onScreenDisplay.setActionBar(`🛞 ${S.entityName(cart)} прицеплена к лошади.`);
+      grant(player, "cart");
     } else {
       player.onScreenDisplay.setActionBar("🛞 Повозка поставлена. Подойди с приручённой лошадью и используй предмет снова, чтобы прицепить.");
     }
@@ -390,12 +404,17 @@ export function onItemUse(ev: any): void {
       system.run(() => openQuestMenu(player));
       return;
     }
+    if (id === "hs:name_book") {
+      system.run(() => openNameBookMenu(player));
+      return;
+    }
     if (id === "hs:saddle_lamp") {
       const near = player.dimension
         .getEntities({ location: player.location, maxDistance: 8, families: ["horse"] })
         .find((e: any) => S.isTamed(e));
       if (near) {
         near.setDynamicProperty(S.K.lamp, true);
+        syncHorseVisuals(near);
         consumeHeld(player, itemStack);
         player.playSound("random.click");
         player.onScreenDisplay.setActionBar(`💡 Фонарь закреплён на седле: ${S.entityName(near)}`);

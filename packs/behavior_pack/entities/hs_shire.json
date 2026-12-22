@@ -5,7 +5,28 @@
       "identifier": "hs:shire",
       "spawn_category": "creature",
       "is_spawnable": true,
-      "is_summonable": true
+      "is_summonable": true,
+      "properties": {
+        "hs:veltrap": {
+          "type": "int",
+          "range": [
+            0,
+            16
+          ],
+          "default": 0,
+          "client_sync": true
+        },
+        "hs:lamp": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        },
+        "hs:bags": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        }
+      }
     },
     "component_groups": {
       "hs:baby": {

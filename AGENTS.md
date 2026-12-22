@@ -19,7 +19,8 @@
 - `npm run typecheck` — проверка типов.
 - `npm run build` — сборка `src/main.ts` → `packs/behavior_pack/scripts/main.js`.
 - `npm run validate` — проверка JSON, манифестов, UUID, версий модулей.
-- `python3 tools/gen_breeds.py` — генерация всех ассетов v1.1: 14 пород (10 обычных + 4 мифических), NPC, повозки, 46 предметов, 7 блоков конюшни + 3 культуры (овёс, клевер, сладкая морковь), 53 рецепта, текстура изумрудной брони, 3 анимации, текстуры, модели, `.lang`.
+- `python3 tools/gen_breeds.py` — генерация всех ассетов v1.5: 14 пород (10 обычных + 4 мифических), NPC, повозки, 47 предметов, 7 блоков конюшни + 3 культуры (овёс, клевер, сладкая морковь), 54 рецепта, модель `geometry.hs_horse` (128×64, крылья/рога/вальтрап/фонарь/сумки), свои текстуры разметки и брони, текстуры вальтрапов, 4 анимации, `.lang`.
+- `tools/horse_v3_base.geo.json` — исходник модели лошади из `Mojang/bedrock-samples` (публичные примеры для аддонов), из него генератор собирает `geometry.hs_horse`.
 - `python3 tools/gen_textures.py` — генерация текстур (масти, иконки) из эталона и процедурно.
 - `python3 tools/gen_icons.py` — иконки пакетов.
 - `npm run pack` — сборка `.mcaddon` в `dist/HorseAQ-<version>.mcaddon`.
@@ -36,7 +37,7 @@
 5. Не добавлять в пакеты файлы из `docs/reference/`.
 6. Звуки — только OGG Vorbis (`.ogg`, mono 44.1 kHz), лицензия CC0/собственная. Генерация: `earshot make`, конвертация: `tools/wav_to_ogg.py` (soundfile, без ffmpeg).
 7. Модели — через MCP `blockbench-headless`; результат экспортировать в `packs/resource_pack/models/entity/*.geo.json`.
-8. Текстуры лошади: размер 64×64 (как `horse_v3`) или 128×128 (как `horse_v1`). Проверять совпадение UV с моделью.
+8. Текстуры лошади: взрослые 128×64 (слева 64×64 масть, справа 64×64 слоты крыльев, рогов, вальтрапа, фонаря и сумок), жеребята 64×64 (ванильная `geometry.horse.baby`). Проверять совпадение UV с `geometry.hs_horse`.
 9. Скрипты не используют экспериментальные API без явного разрешения.
 10. Перед финалом: `npm run ci` (typecheck → build → validate → pack).
 11. Модели в облаке не рендерятся (`bbmodel_render` требует Vulkan). Для превью — `bbmodel_web_url`, Bedrock3DLab (браузер) или minecraft-entity-viewer на ПК с Edge; финальная проверка анимаций — только в игре/BDS.

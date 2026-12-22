@@ -45,6 +45,7 @@ item.hs:lasso.name=Лассо
 item.hs:mythic_horn.name=Мифический рог
 item.hs:horse_scroll.name=Свиток лошадей
 item.hs:contract_book.name=Книга контрактов
+item.hs:name_book.name=Книга кличек
 item.hs:saddle_race.name=Скаковое седло
 item.hs:saddle_battle.name=Боевое седло
 item.hs:saddle_pack.name=Вьючное седло

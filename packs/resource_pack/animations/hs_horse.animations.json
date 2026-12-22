@@ -1,6 +1,50 @@
 {
   "format_version": "1.8.0",
   "animations": {
+    "animation.hs.wings": {
+      "loop": true,
+      "animation_length": 0.6,
+      "bones": {
+        "WingL": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              -12
+            ],
+            "0.3": [
+              0,
+              0,
+              24
+            ],
+            "0.6": [
+              0,
+              0,
+              -12
+            ]
+          }
+        },
+        "WingR": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              12
+            ],
+            "0.3": [
+              0,
+              0,
+              -24
+            ],
+            "0.6": [
+              0,
+              0,
+              12
+            ]
+          }
+        }
+      }
+    },
     "animation.hs.gallop": {
       "loop": true,
       "animation_length": 0.4,

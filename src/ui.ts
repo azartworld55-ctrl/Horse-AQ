@@ -3,6 +3,30 @@ import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import * as S from "./state";
 import { breedOfEntity } from "./breeds";
 import { openQuestMenu, questSummary, questEvent } from "./quests";
+import { openBagsMenu, bagsOf } from "./extras";
+import { grant } from "./achievements";
+
+const ENCH_RU: Record<string, string> = {
+  protection: "Защита",
+  fire_protection: "Огнеупорность",
+  feather_falling: "Невесомость",
+  projectile_protection: "Защита от снарядов",
+  blast_protection: "Защита от взрывов",
+  thorns: "Шипы",
+  unbreaking: "Прочность",
+};
+
+function armorEnchText(h: any): string {
+  try {
+    const raw = h.getDynamicProperty(S.K.armorEnch) as string | undefined;
+    if (!raw) return "нет";
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr) || arr.length === 0) return "нет";
+    return arr.map((e: any) => `${ENCH_RU[e.id] ?? e.id} ${e.lvl}`).join(", ");
+  } catch {
+    return "нет";
+  }
+}
 
 function containerOf(p: any): any {
   try {
@@ -74,12 +98,17 @@ export function openHorseMenu(player: any, h: any): void {
   const shoeId = h.getDynamicProperty(S.K.shoe) as string | undefined;
   const shoe = shoeId ? S.SHOES[shoeId] : undefined;
   const parents = (h.getDynamicProperty(S.K.parents) as string | undefined) ?? "—";
+  const klichka = ((h.getDynamicProperty(S.K.name) as string | undefined) ?? (h.nameTag && h.nameTag.length > 0 ? h.nameTag : "—"));
+  const veltrapIdx = Math.round(S.getNum(h, S.K.veltrap, 0));
+  const veltrapRu = veltrapIdx > 0 ? S.VELTRAPS[Math.min(S.VELTRAPS.length, veltrapIdx) - 1] : "нет";
+  const bagsN = bagsOf(h).length;
   const downed = h.hasTag("hs_downed");
   const mode = (h.getDynamicProperty(S.K.mode) as string | undefined) ?? "free";
   const modeRu = mode === "follow" ? "Идти следом" : mode === "stay" ? "Ждать здесь" : "Пастись свободно";
 
   const body = [
     `§l🐎 ${S.entityName(h)}`,
+    `§7Кличка: §f${klichka}`,
     `§7Порода: §f${S.breedLabel(h)}${br && br.mythical ? " ✨" : ""}`,
     `${trait.emoji} Характер: §f${trait.ru}`,
     `❤ Доверие: §f${S.bondStars(lvl)} §7(${bond.toFixed(1)}/5)`,
@@ -90,6 +119,8 @@ export function openHorseMenu(player: any, h: any): void {
     `🏇 Аллюр: §f${S.GAIT_NAMES[gait]} §7| Команда: §f${modeRu}`,
     `🏆 Прокачка: §fур. ${Math.floor(boot / 10) + 1} (${Math.floor(boot % 10)}/10)`,
     `🥾 Подкова: §f${shoe ? `${shoe.name} (${S.getNum(h, S.K.shoeDura, shoe.durability)})` : "нет"}`,
+    `🧣 Вальтрап: §f${veltrapRu} §7| 🎒 Сумки: §f${bagsN}/27`,
+    `✨ Зачарование брони: §f${armorEnchText(h)}`,
     downed ? "§c⭐ Лошадь ослаблена! Покорми её, чтобы поднять." : "",
   ]
     .filter((l) => l.length > 0)
@@ -105,6 +136,7 @@ export function openHorseMenu(player: any, h: any): void {
     .button("🥾 Подковать (подкова в руке)")
     .button("🗑 Снять подкову")
     .button("🦘 Встать на дыбы (доверие 4+)")
+    .button("🎒 Сумки (27)")
     .button("❌ Закрыть");
 
   form.show(player).then((res: any) => {
@@ -138,6 +170,7 @@ export function openHorseMenu(player: any, h: any): void {
             if (name.length > 0) {
               system.run(() => {
                 try {
+                  h.setDynamicProperty(S.K.name, name);
                   h.nameTag = name;
                 } catch {
                   // ignore
@@ -174,12 +207,15 @@ export function openHorseMenu(player: any, h: any): void {
               h.applyImpulse({ x: 0, y: 0.45, z: 0 });
               h.playSound("mob.horse.angry");
               h.dimension.spawnParticle("minecraft:critical_hit_emitter", { x: h.location.x, y: h.location.y + 1.6, z: h.location.z });
+              grant(player, "rear");
             } catch {
               // ignore
             }
           } else {
             player.onScreenDisplay.setActionBar("Доверие ниже 4 — лошадь не слушается.");
           }
+        } else if (sel === 7) {
+          openBagsMenu(player, h);
         }
       } catch {
         // ignore
@@ -205,8 +241,8 @@ function showScroll(player: any): void {
 }
 
 interface Offer {
-  label: string;
-  cost: number;
+  name: string;
+  base: number;
   item?: string;
   count?: number;
   breed?: string;
@@ -222,12 +258,26 @@ const TRADER_OFFERS: Offer[] = [
   ...[
     "arabian", "akhal_teke", "friesian", "shire", "clydesdale",
     "mustang", "appaloosa", "andalusian", "icelandic", "haflinger",
-  ].map((id, i) => ({ label: `🥚 Яйцо породы «${BREEDS_RU[id] ?? id}» — 12 изумрудов`, cost: 12, breed: id, count: i % 2 === 0 ? 14 : 12 })),
-  { label: "🌾 Овёс x4 — 1 изумруд", cost: 1, item: "hs:oats", count: 4 },
-  { label: "🍀 Клевер x2 — 1 изумруд", cost: 1, item: "hs:clover", count: 2 },
-  { label: "🥕 Сладкая морковь x2 — 2 изумруда", cost: 2, item: "hs:sweet_carrot", count: 2 },
-  { label: "🥣 Овсяная мешанка — 3 изумруда", cost: 3, item: "hs:oat_mash", count: 1 },
+  ].map((id) => ({ name: `🥚 Яйцо породы «${BREEDS_RU[id] ?? id}»`, base: 12, breed: id })),
+  { name: "🌾 Овёс x4", base: 1, item: "hs:oats", count: 4 },
+  { name: "🍀 Клевер x2", base: 1, item: "hs:clover", count: 2 },
+  { name: "🥕 Сладкая морковь x2", base: 2, item: "hs:sweet_carrot", count: 2 },
+  { name: "🥣 Овсяная мешанка", base: 3, item: "hs:oat_mash", count: 1 },
 ];
+
+// The market changes prices every Minecraft day (0.75x .. 1.25x of the base price).
+function dayPrice(day: number, index: number, base: number): number {
+  const h = Math.abs(Math.sin(day * 12.9898 + index * 78.233) * 43758.5453) % 1;
+  const mult = [0.75, 0.8, 1, 1.15, 1.25][Math.floor(h * 5)];
+  return Math.max(1, Math.round(base * mult));
+}
+
+function emeraldWord(n: number): string {
+  const m = n % 100;
+  if (m >= 11 && m <= 14) return "изумрудов";
+  const k = n % 10;
+  return k === 1 ? "изумруд" : k >= 2 && k <= 4 ? "изумруда" : "изумрудов";
+}
 
 function sellPrice(h: any): number {
   const br = breedOfEntity(h.typeId);
@@ -236,10 +286,23 @@ function sellPrice(h: any): number {
 }
 
 export function openTraderMenu(player: any): void {
+  let day = 0;
+  try {
+    day = world.getDay();
+  } catch {
+    day = 0;
+  }
+  const offers = TRADER_OFFERS.map((o, i) => ({ ...o, cost: dayPrice(day, i, o.base) }));
   const form = new ActionFormData()
     .title("🧳 Бродячий Коновод")
-    .body("§7Покупает лошадей и продаёт яйца пород, корма.\n§7Изумрудов у тебя: §a" + countItem(player, "minecraft:emerald") + "\n" + questSummary(player));
-  for (const o of TRADER_OFFERS) form.button(o.label);
+    .body(
+      "§7Покупает лошадей и продаёт яйца пород, корма.\n§7Изумрудов у тебя: §a" + countItem(player, "minecraft:emerald") +
+        `\n§7Цены дня (день ${day}) — меняются каждое утро.` + "\n" + questSummary(player),
+    );
+  for (const o of offers) {
+    const arrow = o.cost < o.base ? "📉" : o.cost > o.base ? "📈" : "";
+    form.button(`${o.name} — ${o.cost} ${emeraldWord(o.cost)} ${arrow}`.trim());
+  }
   form.button("🐴 Продать ближайшую прирученную лошадь");
   form.button("📜 Контракт");
   form.button("❌ Уйти");
@@ -249,8 +312,8 @@ export function openTraderMenu(player: any): void {
     const sel: number = res.selection;
     system.run(() => {
       try {
-        if (sel < TRADER_OFFERS.length) {
-          const o = TRADER_OFFERS[sel];
+        if (sel < offers.length) {
+          const o = offers[sel];
           if (!takeItem(player, "minecraft:emerald", o.cost)) {
             player.onScreenDisplay.setActionBar("Недостаточно изумрудов.");
             return;
@@ -263,7 +326,7 @@ export function openTraderMenu(player: any): void {
             giveItem(player, o.item, o.count ?? 1);
           }
           player.playSound("random.orb");
-        } else if (sel === TRADER_OFFERS.length) {
+        } else if (sel === offers.length) {
           const horses = player.dimension
             .getEntities({ location: player.location, maxDistance: 8, families: ["horse"] })
             .filter((h: any) => S.isTamed(h) && !h.hasTag("hs_downed"));
@@ -280,7 +343,8 @@ export function openTraderMenu(player: any): void {
           player.playSound("random.orb");
           player.onScreenDisplay.setActionBar(`🐴 Продана лошадь «${name}» за ${price} изумрудов.`);
           questEvent(player, "sell_breed", br ? br.id : "");
-        } else if (sel === TRADER_OFFERS.length + 1) {
+          grant(player, "trader");
+        } else if (sel === offers.length + 1) {
           system.run(() => openQuestMenu(player));
         }
       } catch {

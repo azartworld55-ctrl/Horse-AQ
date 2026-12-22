@@ -28,7 +28,25 @@ export const K = {
   quest: "hs:quest",
   lastQuest: "hs:lastquest",
   lastPos: "hs:lastpos",
+  home: "hs:home",
+  ach: "hs:ach",
+  breeds: "hs:tamed_breeds",
+  armorEnch: "hs:armor_ench",
+  bags: "hs:bags",
+  foal: "hs:foal",
 } as const;
+
+export const VELTRAPS = [
+  "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
+  "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black",
+] as const;
+
+export function veltrapIndex(itemId: string): number {
+  if (!itemId.startsWith("hs:veltrap_")) return 0;
+  const c = itemId.slice("hs:veltrap_".length);
+  const i = VELTRAPS.indexOf(c as (typeof VELTRAPS)[number]);
+  return i < 0 ? 0 : i + 1;
+}
 
 export const HORSE_TYPES = new Set<string>([
   "minecraft:horse",

@@ -4,6 +4,8 @@ import * as S from "./state";
 import { questEvent, tickQuests } from "./quests";
 import { tickStructures } from "./structures";
 import { tickCrops } from "./world";
+import { syncHorseVisuals } from "./extras";
+import { recordRide, recordTamedBreed } from "./achievements";
 
 const GAIT_DRAIN = [0, 0.5, 0.9, 1.5];
 
@@ -181,6 +183,27 @@ function tickRiders(): void {
     applyHorseEffects(h, gait, st);
     treadPerks(h, p);
     applySaddleAndLamp(h, p, br);
+    recordRide(p, br);
+    recordTamedBreed(p, br?.id);
+    syncHorseVisuals(h);
+    // Armor enchantments help the rider.
+    try {
+      const raw = h.getDynamicProperty(S.K.armorEnch) as string | undefined;
+      const list = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(list)) {
+        for (const e of list) {
+          if (e.id === "protection" || e.id === "projectile_protection" || e.id === "blast_protection") {
+            p.addEffect("resistance", 40, { amplifier: Math.max(0, Math.min(1, Number(e.lvl) - 1)), showParticles: false });
+          } else if (e.id === "fire_protection") {
+            p.addEffect("fire_resistance", 40, { amplifier: 0, showParticles: false });
+          } else if (e.id === "feather_falling") {
+            p.addEffect("slow_falling", 40, { amplifier: 0, showParticles: false });
+          }
+        }
+      }
+    } catch {
+      // ignore
+    }
     try {
       p.onScreenDisplay.setActionBar(`🐎 ${S.GAIT_NAMES[gait]}  §f${S.bar(st, 100, 8)} §7Выносливость`);
     } catch {
@@ -346,7 +369,43 @@ function tickCare(): void {
     for (const h of horses) {
       if (S.isBaby(h)) continue;
       S.assignTrait(h);
+      syncHorseVisuals(h);
       const br = breedOfEntity(h.typeId);
+      // Enchanted horse armor gives the horse a small blessing.
+      try {
+        const rawEnch = h.getDynamicProperty(S.K.armorEnch) as string | undefined;
+        const enchList = rawEnch ? JSON.parse(rawEnch) : [];
+        if (Array.isArray(enchList)) {
+          for (const e of enchList) {
+            if (e.id === "protection" || e.id === "projectile_protection" || e.id === "blast_protection") {
+              h.addEffect("resistance", 120, { amplifier: Math.max(0, Math.min(1, Number(e.lvl) - 1)), showParticles: false });
+            } else if (e.id === "fire_protection") {
+              h.addEffect("fire_resistance", 120, { amplifier: 0, showParticles: false });
+            } else if (e.id === "feather_falling") {
+              h.addEffect("slow_falling", 120, { amplifier: 0, showParticles: false });
+            }
+          }
+        }
+      } catch {
+        // ignore
+      }
+      // Home stable: a horse with a home returns to its feed trough.
+      const home = h.getDynamicProperty(S.K.home) as string | undefined;
+      if (home && S.isTamed(h) && !S.isRidden(h) && !h.hasTag("hs_downed")) {
+        const hp = home.split(",").map(Number);
+        if (hp.length === 3 && hp.every((n) => !Number.isNaN(n))) {
+          const dx = hp[0] + 0.5 - h.location.x;
+          const dz = hp[2] + 0.5 - h.location.z;
+          const d = Math.sqrt(dx * dx + dz * dz);
+          if (d > 9) {
+            try {
+              h.teleport({ x: h.location.x + (dx / d) * 1.2, y: h.location.y, z: h.location.z + (dz / d) * 1.2 });
+            } catch {
+              // ignore
+            }
+          }
+        }
+      }
       // thirst
       let thirst = S.getNum(h, S.K.thirst, 100);
       const nearWater = scanBlock(dim, h.location, ["minecraft:water", "minecraft:flowing_water", "hs:water_trough"], 3);
@@ -418,7 +477,12 @@ function tickCare(): void {
       }
       void br;
     }
-    // tether carts
+  }
+}
+
+function tickCarts(): void {
+  for (const p of world.getAllPlayers()) {
+    const dim = p.dimension;
     for (const h of nearbyHorses(dim, p.location, 20)) {
       const pullId = h.getDynamicProperty("hs:pull") as string | undefined;
       if (!pullId) continue;
@@ -635,6 +699,14 @@ export function startSystems(): void {
       // ignore
     }
   }, 10);
+
+  system.runInterval(() => {
+    try {
+      tickCarts();
+    } catch {
+      // ignore
+    }
+  }, 2);
 
   system.runInterval(() => {
     try {
