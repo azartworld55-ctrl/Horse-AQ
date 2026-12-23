@@ -2,6 +2,7 @@ import { world } from "@minecraft/server";
 import * as S from "./state";
 import { breedOfEntity } from "./breeds";
 import { logError } from "./diag";
+import { addCommand } from "./ai";
 
 // v1.6.5 pegasus flight without an item: look up (or double-tap jump while
 // airborne) to take off; look down or press sneak to land. Steering uses look
@@ -66,6 +67,7 @@ function startFlight(player: any, h: any): boolean {
     h.setDynamicProperty(S.K.flyBase, Math.floor(h.location.y));
     h.setDynamicProperty(S.K.rest, 0);
     h.removeEffect("slowness");
+    addCommand(h, "fly");
     mounts.set(player.id, h.id);
     h.applyImpulse({ x: 0, y: 0.75, z: 0 });
     player.addEffect("slow_falling", 240, { amplifier: 0, showParticles: false });

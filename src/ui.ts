@@ -6,7 +6,8 @@ import { openQuestMenu, questSummary, questEvent } from "./quests";
 import { openBagsMenu, bagsOf } from "./extras";
 import { grant } from "./achievements";
 import { flightStamina } from "./flight";
-import { isCold } from "./behavior";
+import { GOAL_RU, goalOf, isCold } from "./behavior";
+import * as AI from "./ai";
 
 const ENCH_RU: Record<string, string> = {
   protection: "Защита",
@@ -113,18 +114,27 @@ export function openHorseMenu(player: any, h: any): void {
   const wet = h.getDynamicProperty(S.K.wet) === true ? "мокрая" : "сухая";
   const sick = isCold(h);
   const flyLine = br && br.perk === "glide" ? `\n🪽 Силы полёта: §f${flightStamina(h)}% §7(посмотри вверх верхом — взлёт, вниз — посадка)` : "";
+  const roleDef = AI.roleDefOf(AI.roleOf(h));
+  const moodDef = AI.MOOD_DEFS[AI.moodOf(h)];
+  const goalRu = GOAL_RU[goalOf(h)] ?? "отдыхает";
+  const cmds = AI.commandsOf(h);
+  const cmdsRu = cmds.length > 0 ? cmds.map((c) => AI.CMD_RU[c] ?? c).join(", ") : "нет";
 
   const body = [
     `§l🐎 ${S.entityName(h)}`,
     `§7Кличка: §f${klichka}`,
     `§7Порода: §f${S.breedLabel(h)}${br && br.mythical ? " ✨" : ""}`,
     `${trait.emoji} Характер: §f${trait.ru}`,
+    `${roleDef.emoji} Роль: §f${roleDef.ru} §7| Настроение: §f${moodDef.emoji} ${moodDef.ru}`,
     `❤ Доверие: §f${S.bondStars(lvl)} §7(${bond.toFixed(1)}/5)`,
     `👪 Родители: §f${parents}`,
     `❤ Здоровье: §f${Math.ceil(hp.cur)}/${Math.ceil(hp.max)}`,
     `⚡ Выносливость: §f${Math.round(st)}%`,
     `💧 Жажда: §f${Math.round(thirst)}%`,
     `🏇 Аллюр: §f${S.GAIT_NAMES[gait]} §7| Команда: §f${modeRu}`,
+    `🎯 Занятие: §f${goalRu}`,
+    `🎓 Команды: §f${cmdsRu}`,
+    `🧠 Память: §f${AI.memSummary(h)}`,
     `🏆 Прокачка: §fур. ${Math.floor(boot / 10) + 1} (${Math.floor(boot % 10)}/10)`,
     `🥾 Подкова: §f${shoe ? `${shoe.name} (${S.getNum(h, S.K.shoeDura, shoe.durability)})` : "нет"}`,
     `🧣 Вальтрап: §f${veltrapRu} §7| 🎒 Сумки: §f${bagsN}/27`,
@@ -147,6 +157,8 @@ export function openHorseMenu(player: any, h: any): void {
     .button("🗑 Снять подкову")
     .button("🦘 Встать на дыбы (доверие 4+)")
     .button("🎒 Сумки (27)")
+    .button(`🎖 Роль в табуне: ${roleDef.ru}`)
+    .button("📣 Созвать табун и вести к кормушке")
     .button("❌ Закрыть");
 
   form.show(player).then((res: any) => {
@@ -162,6 +174,8 @@ export function openHorseMenu(player: any, h: any): void {
         } else if (sel === 1) {
           const next = mode === "follow" ? "stay" : mode === "stay" ? "free" : "follow";
           S.setMode(h, next);
+          if (next === "follow") AI.addCommand(h, "follow");
+          if (next === "stay") AI.addCommand(h, "stay");
           h.setDynamicProperty(S.K.owner, player.id);
           const ru = next === "follow" ? "Идти следом" : next === "stay" ? "Ждать здесь" : "Пастись свободно";
           player.onScreenDisplay.setActionBar(`🧭 Команда: ${ru}`);
@@ -226,12 +240,65 @@ export function openHorseMenu(player: any, h: any): void {
           }
         } else if (sel === 7) {
           openBagsMenu(player, h);
+        } else if (sel === 8) {
+          openRoleMenu(player, h);
+        } else if (sel === 9) {
+          if (AI.roleOf(h) !== "leader") {
+            player.onScreenDisplay.setActionBar("📣 Сначала назначь роль «Вожак» в паспорте.");
+          } else {
+            S.setNum(h, S.K.leadCmd, Date.now() + 20000);
+            S.setNum(h, S.K.rest, 0);
+            let n = 0;
+            try {
+              const horses = player.dimension.getEntities({ location: h.location, maxDistance: 24, families: ["horse"] });
+              for (const o of horses) {
+                if (o.id === h.id || !S.isTamed(o) || S.isRidden(o) || o.hasTag("hs_downed")) continue;
+                o.setDynamicProperty(S.K.herdLeader, h.id);
+                S.setNum(o, S.K.rest, 0);
+                n++;
+              }
+            } catch {
+              // ignore
+            }
+            h.dimension.spawnParticle("minecraft:villager_happy", { x: h.location.x, y: h.location.y + 1.6, z: h.location.z });
+            player.playSound("mob.horse.ambient");
+            player.onScreenDisplay.setActionBar(`📣 Вожак ${S.entityName(h)} собирает табун (${n} лош.) и ведёт к кормушке или поилке.`);
+          }
         }
       } catch {
         // ignore
       }
     });
   });
+}
+
+function openRoleMenu(player: any, h: any): void {
+  const cur = AI.roleOf(h);
+  const form = new ActionFormData()
+    .title("🎖 Роль в табуне")
+    .body(`§7Лошадь: §f${S.entityName(h)}\n§7Роль даёт бонусы в поведении.`);
+  for (const d of AI.ROLE_DEFS) {
+    form.button(`${d.emoji} ${d.ru}${d.id === cur ? " ✓" : ""} — ${d.desc}`);
+  }
+  form.button("❌ Назад");
+  form
+    .show(player)
+    .then((res: any) => {
+      if (res.canceled) return;
+      const sel: number = res.selection;
+      system.run(() => {
+        try {
+          if (sel >= AI.ROLE_DEFS.length) return;
+          const d = AI.ROLE_DEFS[sel];
+          AI.setRole(h, d.id);
+          player.playSound("random.click");
+          player.onScreenDisplay.setActionBar(`🎖 Роль: ${d.emoji} ${d.ru}`);
+        } catch {
+          // ignore
+        }
+      });
+    })
+    .catch(() => undefined);
 }
 
 function showScroll(player: any): void {
@@ -294,13 +361,89 @@ function emeraldWord(n: number): string {
   return k === 1 ? "изумруд" : k >= 2 && k <= 4 ? "изумруда" : "изумрудов";
 }
 
-// v1.7 horse market: price grows with breed, trust, training and mythic status.
-function sellPrice(h: any): number {
-  const br = breedOfEntity(h.typeId);
-  const base = br ? 10 + Math.round((br.health[0] + br.health[1]) / 8) : 8;
-  const mythic = br && br.mythical ? 12 : 0;
-  const lvl = Math.floor(S.getNum(h, S.K.xp, 0) / 10);
-  return base + Math.round(S.bondOf(h)) * 2 + mythic + Math.min(6, lvl);
+// v1.8 horse market: the price is shown by factors (breed, training, trust,
+// trait, mood, commands, green bonus for a well-groomed horse).
+function showDeal(player: any, h: any, mode: "buy" | "sell", back: () => void): void {
+  const pb = AI.priceBreakdown(h);
+  const lines = pb.lines
+    .map((l) => `${l.v > 0 ? "§a+" : l.v < 0 ? "§c" : "§7"}${l.v} §f— ${l.ru}${l.note ? ` §a(${l.note})` : ""}`)
+    .join("\n");
+  const title = mode === "buy" ? `🐴 Купить: ${S.entityName(h)}` : `🐴 Продать: ${S.entityName(h)}`;
+  const body =
+    `§7Порода: §f${S.breedLabel(h)}\n§7Цена по факторам:\n${lines}\n§7Итого: §a${pb.total} ${emeraldWord(pb.total)}\n` +
+    (mode === "buy" ? "§7Лошадь станет твоей и будет слушаться." : "§7Лошадь уйдёт навсегда. Изумруды будут выданы сразу.");
+  new ActionFormData()
+    .title(title)
+    .body(body)
+    .button(mode === "buy" ? `✅ Купить за ${pb.total}` : `✅ Продать за ${pb.total}`)
+    .button("❌ Назад")
+    .show(player)
+    .then((res: any) => {
+      if (res.canceled) return;
+      const sel: number = res.selection;
+      system.run(() => {
+        try {
+          if (sel === 1) {
+            back();
+            return;
+          }
+          const price = AI.priceBreakdown(h).total;
+          const name = S.entityName(h);
+          const br = breedOfEntity(h.typeId);
+          if (mode === "sell") {
+            h.remove();
+            giveItem(player, "minecraft:emerald", price);
+            player.playSound("random.orb");
+            player.onScreenDisplay.setActionBar(`🐴 Продана лошадь «${name}» за ${price} изумрудов.`);
+            questEvent(player, "sell_breed", br ? br.id : "");
+            grant(player, "trader");
+          } else {
+            if (countItem(player, "minecraft:emerald") < price) {
+              player.onScreenDisplay.setActionBar("Недостаточно изумрудов.");
+              return;
+            }
+            let loc: any;
+            try {
+              loc = h.location;
+            } catch {
+              return;
+            }
+            if (!takeItem(player, "minecraft:emerald", price)) {
+              player.onScreenDisplay.setActionBar("Недостаточно изумрудов.");
+              return;
+            }
+            const trait = S.traitOf(h).id;
+            const trust = Math.max(1, S.bondOf(h));
+            const tag = h.nameTag;
+            const typeId = h.typeId;
+            const adopted = player.dimension.spawnEntity(typeId, loc);
+            try {
+              adopted.triggerEvent("hs:spawn_tame_adult");
+            } catch {
+              // ignore
+            }
+            S.markTamed(adopted);
+            adopted.setDynamicProperty(S.K.tamed, true);
+            adopted.setDynamicProperty(S.K.owner, player.id);
+            adopted.setDynamicProperty(S.K.trait, trait);
+            S.setNum(adopted, S.K.trust, trust);
+            AI.setMood(adopted, "calm");
+            if (tag) adopted.nameTag = tag;
+            try {
+              h.remove();
+            } catch {
+              // ignore
+            }
+            player.dimension.spawnParticle("minecraft:heart_particle", { x: loc.x, y: loc.y + 1.4, z: loc.z });
+            player.playSound("mob.horse.ambient");
+            player.onScreenDisplay.setActionBar(`🐴 Куплена лошадь «${name}» за ${price} изумрудов!`);
+          }
+        } catch {
+          // ignore
+        }
+      });
+    })
+    .catch(() => undefined);
 }
 
 function openSellMenu(player: any): void {
@@ -308,20 +451,24 @@ function openSellMenu(player: any): void {
   try {
     horses = player.dimension
       .getEntities({ location: player.location, maxDistance: 12, families: ["horse"] })
-      .filter((h: any) => S.isTamed(h) && !h.hasTag("hs_downed"));
+      .filter((h: any) => S.isTamed(h) && !h.hasTag("hs_downed") && h.getDynamicProperty(S.K.trader) === undefined);
   } catch {
     horses = [];
   }
   if (horses.length === 0) {
-    player.onScreenDisplay.setActionBar("Рядом нет прирученной лошади для продажи.");
+    player.onScreenDisplay.setActionBar("Рядом нет приручённой лошади для продажи.");
     return;
   }
   const list = horses.slice(0, 12);
   const form = new ActionFormData()
     .title("🐴 Рынок лошадей")
-    .body("§7Коновод покупает приручённых лошадей рядом.\n§7Цена зависит от породы, доверия и прокачки. Лошадь уйдёт навсегда.");
+    .body(
+      "§7Коновод покупает приручённых лошадей рядом.\n" +
+        "§7Цена по факторам: порода + прокачка + доверие + характер + настроение + команды + зелёный бонус за ухоженную лошадь.\n" +
+        "§7Нажми на лошадь, чтобы увидеть весь расчёт.",
+    );
   for (const h of list) {
-    form.button(`🐴 ${S.entityName(h)} (${S.breedLabel(h)}) — ${sellPrice(h)} изумрудов`);
+    form.button(`🐴 ${S.entityName(h)} (${S.breedLabel(h)}) — ${AI.priceBreakdown(h).total} изумрудов`);
   }
   form.button("❌ Назад");
   form
@@ -337,15 +484,7 @@ function openSellMenu(player: any): void {
           }
           const h = list[sel];
           if (!h) return;
-          const price = sellPrice(h);
-          const name = S.entityName(h);
-          const br = breedOfEntity(h.typeId);
-          h.remove();
-          giveItem(player, "minecraft:emerald", price);
-          player.playSound("random.orb");
-          player.onScreenDisplay.setActionBar(`🐴 Продана лошадь «${name}» за ${price} изумрудов.`);
-          questEvent(player, "sell_breed", br ? br.id : "");
-          grant(player, "trader");
+          showDeal(player, h, "sell", () => openSellMenu(player));
         } catch {
           // ignore
         }
@@ -362,15 +501,34 @@ export function openTraderMenu(player: any): void {
     day = 0;
   }
   const offers = TRADER_OFFERS.map((o, i) => ({ ...o, cost: dayPrice(day, i, o.base) }));
+  // v1.8: horses that the Wandering Trader really leads nearby.
+  let lots: any[] = [];
+  try {
+    const trader = player.dimension.getEntities({ location: player.location, maxDistance: 12, type: "hs:trader" })[0];
+    if (trader) {
+      lots = player.dimension
+        .getEntities({ location: trader.location, maxDistance: 20, families: ["horse"] })
+        .filter((h: any) => h.getDynamicProperty(S.K.trader) === trader.id && !h.hasTag("hs_downed"))
+        .slice(0, 4);
+    }
+  } catch {
+    lots = [];
+  }
   const form = new ActionFormData()
     .title("🧳 Бродячий Коновод")
     .body(
       "§7Покупает лошадей и продаёт яйца пород, корма.\n§7Изумрудов у тебя: §a" + countItem(player, "minecraft:emerald") +
-        `\n§7Цены дня (день ${day}) — меняются каждое утро.` + "\n" + questSummary(player),
+        `\n§7Цены дня (день ${day}) — меняются каждое утро.` +
+        (lots.length > 0 ? `\n§7На поводке у Коновода: §e${lots.length} лош.` : "") +
+        "\n" + questSummary(player),
     );
   for (const o of offers) {
     const arrow = o.cost < o.base ? "📉" : o.cost > o.base ? "📈" : "";
     form.button(`${o.name} — ${o.cost} ${emeraldWord(o.cost)} ${arrow}`.trim());
+  }
+  for (const h of lots) {
+    const price = AI.priceBreakdown(h).total;
+    form.button(`🐴 Купить с поводка: ${S.breedLabel(h)} — ${price} ${emeraldWord(price)}`);
   }
   form.button("🐴 Продать лошадь (рынок)");
   form.button("📜 Контракт");
@@ -395,9 +553,12 @@ export function openTraderMenu(player: any): void {
             giveItem(player, o.item, o.count ?? 1);
           }
           player.playSound("random.orb");
-        } else if (sel === offers.length) {
+        } else if (sel < offers.length + lots.length) {
+          const h = lots[sel - offers.length];
+          if (h) showDeal(player, h, "buy", () => openTraderMenu(player));
+        } else if (sel === offers.length + lots.length) {
           system.run(() => openSellMenu(player));
-        } else if (sel === offers.length + 1) {
+        } else if (sel === offers.length + lots.length + 1) {
           system.run(() => openQuestMenu(player));
         }
       } catch {

@@ -1,5 +1,7 @@
 import { world, ItemStack, BlockPermutation } from "@minecraft/server";
 import * as S from "./state";
+import { addCommand } from "./ai";
+import { onBellRing } from "./behavior";
 
 const CROPS: Record<string, { stages: number }> = {
   "hs:oat_crop": { stages: 4 },
@@ -176,6 +178,15 @@ export function onInteractBlock(ev: any): void {
     applyAnvilEnchant(p, b);
     return;
   }
+  // v1.8: a village bell gathers tamed horses near their home or hitch post.
+  if (b.typeId === "minecraft:bell") {
+    try {
+      onBellRing(p, b);
+    } catch {
+      // ignore
+    }
+    return;
+  }
   if (b.typeId === "hs:feed_trough") {
     try {
       const horses = b.dimension
@@ -211,6 +222,7 @@ export function onInteractBlock(ev: any): void {
     S.setMode(h, "stay");
     h.setDynamicProperty(S.K.tether, `${b.location.x},${b.location.y + 1},${b.location.z}`);
     h.dimension.spawnParticle("minecraft:villager_happy", { x: h.location.x, y: h.location.y + 1.3, z: h.location.z });
+    addCommand(h, "stay");
     p.playSound("mob.horse.leather");
     p.onScreenDisplay.setActionBar(`🐴 ${S.entityName(h)} привязана к перекладине.`);
   } catch {

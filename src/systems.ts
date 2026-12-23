@@ -18,10 +18,12 @@ import {
   panic,
   tickBehavior,
   tickFoalFlight,
+  tickHerd,
   weatherOf,
   strangerWarnTick,
   WARM_BLOCKS,
 } from "./behavior";
+import * as AI from "./ai";
 import { tickFlight } from "./flight";
 
 const GAIT_DRAIN = [0, 0.5, 0.9, 1.5];
@@ -185,10 +187,15 @@ function tickRiders(): void {
     const trait = S.traitOf(h).id;
     const moving = S.speedHorizontal(h) > 0.08;
     const br = breedOfEntity(h.typeId);
+    // v1.8 mood: inspired horses are a bit faster and recover better;
+    // tired and sad horses are slower and reluctant to speed up.
+    const mood = AI.moodOf(h);
     if (moving && gait > 0) {
       let drain = GAIT_DRAIN[gait];
       if (trait === "fast") drain *= 1.2;
       if (trait === "calm") drain *= 0.9;
+      if (mood === "inspired") drain *= 0.9;
+      if (mood === "sad") drain *= 1.15;
       if (br && br.perk === "tolt" && gait === 1) drain *= 0.6;
       st -= drain;
     } else {
@@ -196,6 +203,7 @@ function tickRiders(): void {
       if (weatherOf(h.dimension) !== "clear") regen *= 0.65;
       // A sick horse rests worse: stamina comes back slower.
       if (isCold(h)) regen *= 0.5;
+      if (mood === "inspired") regen *= 1.1;
       st += regen;
     }
     st = Math.max(0, Math.min(100, st));
@@ -206,6 +214,19 @@ function tickRiders(): void {
     if (!hasWintershoe(h) && (!br || br.perk !== "fire") && isWinterAt(h)) {
       try {
         h.addEffect("slowness", 40, { amplifier: 0, showParticles: false });
+      } catch {
+        // ignore
+      }
+    }
+    if ((mood === "tired" || mood === "sad") && (moving || gait > 0)) {
+      try {
+        h.addEffect("slowness", 40, { amplifier: mood === "sad" ? 1 : 0, showParticles: false });
+      } catch {
+        // ignore
+      }
+    } else if (mood === "inspired" && !moving && Math.random() < 0.05) {
+      try {
+        h.dimension.spawnParticle("minecraft:villager_happy", { x: h.location.x, y: h.location.y + 1.5, z: h.location.z });
       } catch {
         // ignore
       }
@@ -590,6 +611,108 @@ function tickCarts(): void {
   }
 }
 
+// v1.8 living market: the Wandering Trader really leads 2-3 horses on a lead.
+function tickTraders(): void {
+  for (const dimName of ["overworld", "nether", "the_end"]) {
+    const dim = world.getDimension(dimName);
+    let traders: any[] = [];
+    try {
+      traders = dim.getEntities({ type: "hs:trader" });
+    } catch {
+      traders = [];
+    }
+    for (const tr of traders) {
+      let near: any[] = [];
+      try {
+        near = dim.getEntities({ location: tr.location, maxDistance: 48, families: ["horse"] });
+      } catch {
+        near = [];
+      }
+      const lot = near.filter((h: any) => h.getDynamicProperty(S.K.trader) === tr.id);
+      if (lot.length < 2 && Date.now() - S.getNum(tr, "hs:lot_t", 0) > 8000) {
+        S.setNum(tr, "hs:lot_t", Date.now());
+        const pool = BREEDS.filter((b) => !b.mythical);
+        const need = 2 + Math.floor(Math.random() * 2) - lot.length;
+        for (let i = 0; i < need; i++) {
+          const br = pool[Math.floor(Math.random() * pool.length)];
+          const idx = lot.length + i;
+          const loc = { x: tr.location.x + (idx - 1) * 2 + 1.5, y: tr.location.y, z: tr.location.z + 2 };
+          try {
+            const h = dim.spawnEntity(`hs:${br.id}`, loc);
+            try {
+              h.triggerEvent("hs:spawn_adult");
+            } catch {
+              // ignore
+            }
+            S.assignTrait(h);
+            S.setNum(h, S.K.trust, 1 + Math.round(Math.random() * 20) / 10);
+            AI.setMood(h, "calm");
+            h.setDynamicProperty(S.K.trader, tr.id);
+            h.addTag("hs_lead");
+            lot.push(h);
+          } catch (e) {
+            logError("traderLot", e);
+          }
+        }
+      }
+      // The lot follows the trader on a virtual lead: behind and to the sides.
+      let rot = 0;
+      try {
+        rot = (tr.getRotation().y * Math.PI) / 180;
+      } catch {
+        rot = 0;
+      }
+      const fx = -Math.sin(rot);
+      const fz = Math.cos(rot);
+      const rx = -fz;
+      const rz = fx;
+      let i = 0;
+      for (const h of lot) {
+        i++;
+        const side = i % 2 === 0 ? 1 : -1;
+        const back = 1.7 + (i > 2 ? 1.3 : 0);
+        const tx = tr.location.x - fx * back + rx * side * 1.35;
+        const tz = tr.location.z - fz * back + rz * side * 1.35;
+        try {
+          const dx = tx - h.location.x;
+          const dz = tz - h.location.z;
+          const d = Math.sqrt(dx * dx + dz * dz);
+          if (d > 0.7) {
+            const s = Math.min(0.24, d);
+            h.teleport({ x: h.location.x + (dx / d) * s, y: h.location.y, z: h.location.z + (dz / d) * s });
+          }
+        } catch {
+          // ignore
+        }
+      }
+    }
+    // Free lot horses whose trader is gone.
+    let leads: any[] = [];
+    try {
+      leads = dim.getEntities({ tags: ["hs_lead"] });
+    } catch {
+      leads = [];
+    }
+    for (const h of leads) {
+      const tid = h.getDynamicProperty(S.K.trader) as string | undefined;
+      let tr: any;
+      try {
+        tr = tid ? world.getEntity(tid) : undefined;
+      } catch {
+        tr = undefined;
+      }
+      if (!tr || !tr.dimension || tr.dimension.id !== dim.id) {
+        try {
+          h.removeTag("hs_lead");
+          h.setDynamicProperty(S.K.trader, undefined);
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }
+}
+
 function trySpawnHerd(): void {
   for (const p of world.getAllPlayers()) {
     if (Math.random() > 0.12) continue;
@@ -618,6 +741,11 @@ function trySpawnHerd(): void {
           }
         } else if (leaderId) {
           e.setDynamicProperty(S.K.herdLeader, leaderId);
+          try {
+            e.addTag("hs_herd");
+          } catch {
+            // ignore
+          }
         }
       } catch (e) {
         logError("spawnHerd", e);
@@ -634,6 +762,11 @@ function trySpawnHerd(): void {
         }
         foal.setDynamicProperty(S.K.mother, leaderId);
         foal.setDynamicProperty(S.K.herdLeader, leaderId);
+        try {
+          foal.addTag("hs_herd");
+        } catch {
+          // ignore
+        }
       } catch (e) {
         logError("spawnFoal", e);
       }
@@ -650,6 +783,13 @@ export function onHurt(ev: any): void {
   // Shy horses bolt away from whoever hurt them.
   if (attacker && S.traitOf(h).id === "shy" && !S.isTamed(h) && !h.hasTag("hs_downed") && Math.random() < 0.7) {
     panic(h, attacker.location);
+  }
+  if (attacker && attacker.typeId === "minecraft:player") {
+    AI.recordHit(h, attacker.id);
+  }
+  const cause = String(dmg?.cause ?? "").toLowerCase();
+  if (cause === "fall" || cause === "falldamage" || cause === "fall_damage") {
+    S.setNum(h, S.K.fellAt, Date.now());
   }
   if (attacker && attacker.typeId === "minecraft:player" && S.isTamed(h)) {
     const cur = S.bondOf(h);
@@ -803,7 +943,12 @@ export function startSystems(): void {
 
   system.runInterval(() => safeTick("tickFoalFlight", tickFoalFlight), 5);
 
-  system.runInterval(() => safeTick("tickBehavior", tickBehavior), 40);
+  // v1.8: the brain runs every 10 ticks with its own LOD and hysteresis.
+  system.runInterval(() => safeTick("tickBehavior", tickBehavior), 10);
+
+  system.runInterval(() => safeTick("tickHerd", tickHerd), 60);
+
+  system.runInterval(() => safeTick("tickTraders", tickTraders), 10);
 
   system.runInterval(() => safeTick("tickZombies", tickZombies), 20);
 

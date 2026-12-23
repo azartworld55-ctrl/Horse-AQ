@@ -8,6 +8,7 @@ import { openNameBookMenu, openCartMenu, equipVeltrap, syncHorseVisuals } from "
 import { grant, recordTamedBreed } from "./achievements";
 import { logError } from "./diag";
 import { cureCold, isCold } from "./behavior";
+import * as AI from "./ai";
 
 const BREEDING_FOODS = new Set(["hs:oat_mash", "minecraft:golden_carrot", "hs:sugar_cube", "hs:sweet_carrot", "hs:grain_mix"]);
 
@@ -180,7 +181,17 @@ function feedHorse(player: any, h: any, itemStack: any): boolean {
       recordTamedBreed(player, breedOfEntity(h.typeId)?.id);
       const fav = favoriteOf(h);
       const oldLevel = S.bondLevel(h);
-      const gain = fav === id ? food.bond * 2 : food.bond;
+      let gain = fav === id ? food.bond * 2 : food.bond;
+      // v1.8 memory: a favourite treat is remembered and clears a grudge at once.
+      if (fav === id) AI.recordFavorite(h, player.id);
+      // Saving a horse within 60 seconds after a fall gives a big, lasting boost.
+      const fellAt = S.getNum(h, S.K.fellAt, 0);
+      if (fellAt > 0 && Date.now() - fellAt < 60000) {
+        AI.recordSaved(h, player.id);
+        S.setNum(h, S.K.fellAt, 0);
+        gain += 1.5;
+        player.onScreenDisplay.setActionBar(`💖 ${S.entityName(h)} запомнила спасение после падения! Доверие выросло.`);
+      }
       S.setNum(h, S.K.trust, Math.min(5, S.bondOf(h) + gain));
       if (!h.getDynamicProperty(S.K.owner)) h.setDynamicProperty(S.K.owner, player.id);
       showBondChange(player, h, oldLevel);
