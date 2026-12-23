@@ -396,6 +396,91 @@ test("E. события 2.0: ярмарка даёт скидку, налёт Ч
   log("OK: ярмарка и налёт работают, награда за победу выдаётся один раз; ошибок мода: 0");
 });
 
+test("F. админ-команды 2.1: лошади, события, постройки, ошибки, статус", async () => {
+  log("=== F. Админ-команды 2.1 ===");
+  const ws = setupWorld(H, { trader: false });
+  const cmd = (id, msg = "") => H.handleAdminCommand(id, msg, ws.player);
+
+  const help = cmd("hs:help");
+  assert.ok(help.includes("hs:breed") && help.includes("hs:event") && help.includes("hs:diag"), "help must list the main commands");
+
+  const list = cmd("hs:list");
+  assert.ok(list.includes("arabian") && list.includes("phantom_steed"), "list must include breed ids");
+
+  const breedReply = cmd("hs:breed", "arabian 2 tame");
+  assert.ok(breedReply.includes("Арабская"), `breed reply: ${breedReply}`);
+  const tamed = H.__mock.entities.filter((e) => e.typeId === "hs:arabian");
+  assert.equal(tamed.length, 2, `2 arabians must spawn, got ${tamed.length}`);
+  for (const h of tamed) {
+    assert.equal(h.getDynamicProperty("hs:owner"), ws.player.id, "tamed admin horse must belong to the player");
+    assert.equal(h.getDynamicProperty("hs:trust"), 3, "tamed admin horse must have trust 3");
+    assert.ok((h._events ?? []).includes("hs:on_tame"), "tamed admin horse must receive hs:on_tame");
+  }
+
+  const myth = cmd("hs:horse", "myth 1");
+  assert.ok(/Мифическая|Единорог|Пегас|Инфернальный|Лунный фантом/.test(myth) || myth.length > 0, "myth spawn must reply");
+  const mythIds = new Set(["unicorn", "pegasus", "infernal", "phantom_steed"]);
+  assert.ok(H.__mock.entities.some((e) => e.typeId.startsWith("hs:") && mythIds.has(e.typeId.slice(3))), "a mythical breed must spawn");
+
+  assert.ok(cmd("hs:breed", "nope").includes("Нет такой породы"), "unknown breed must be reported");
+  assert.ok(cmd("hs:breed", "arabian 2 badarg").includes("Лишний аргумент"), "bad flag must be reported");
+
+  const npcReply = cmd("hs:npc", "farrier");
+  assert.ok(npcReply.includes("Мастер-Шорник"), `npc reply: ${npcReply}`);
+  assert.ok(H.__mock.entities.some((e) => e.typeId === "hs:farrier"), "farrier must spawn");
+
+  addOwnedHorse(H, ws);
+  const callReply = cmd("hs:call", "Ветер");
+  assert.ok(callReply.includes("Зову лошадь"), `call reply: ${callReply}`);
+  assert.ok(H.__mock.actionBars.some((a) => a.text.includes("услышал")), "called horse must answer in action bar");
+
+  const fair = cmd("hs:event", "ярмарка");
+  assert.ok(fair.includes("Ярмарка Коноводов") && fair.includes("запущено"), `event alias reply: ${fair}`);
+  assert.equal(H.activeEventList().length, 1, "one active event expected");
+  assert.ok(cmd("hs:event", "list").includes("Ярмарка Коноводов"), "event list must show the fair");
+  assert.ok(cmd("hs:events").includes("Ярмарка Коноводов"), "hs:events alias must list active events");
+  const stop = cmd("hs:event", "stop");
+  assert.ok(stop.includes("остановлены") && stop.includes("1"), `stop reply: ${stop}`);
+  assert.equal(H.activeEventList().length, 0, "events must stop");
+  assert.ok(H.__mock.structures.some((s) => s.id === "hs:fair_clear"), "fair building must be cleared");
+  assert.equal(H.__mock.entities.filter((e) => e.isValid && e.hasTag("hs_fair_npc")).length, 0, "fair NPCs must be removed");
+  assert.equal(H.isFairActive(), false, "fair discount must be off after stop");
+  assert.ok(cmd("hs:event", "list").includes("нет"), "no active events after stop");
+  assert.ok(cmd("hs:event", "arena").includes("Алтар"), "arena must point to its altar");
+  assert.ok(cmd("hs:event", "бред").includes("Неизвестное событие"), "unknown event must be reported");
+
+  const placeList = cmd("hs:place", "list");
+  assert.ok(placeList.includes("royal_stable") && placeList.includes("thieves_camp") && placeList.includes("событийная"), "place list must show ids and event mark");
+  const placed = cmd("hs:place", "stable");
+  assert.ok(placed.includes("Королевская конюшня") && /-?\d+, -?\d+/.test(placed), `place reply must show coords: ${placed}`);
+  assert.ok(H.__mock.structures.some((s) => s.id === "hs:royal_stable"), "royal_stable must be placed");
+  assert.ok(cmd("hs:place", "nope").includes("Неизвестная постройка"), "unknown place must be reported");
+
+  const legacyList = cmd("hs:struct", "list");
+  assert.ok(legacyList.includes("paddock") && legacyList.includes("Дикий загон"), "legacy list must show old structures");
+  const legacy = cmd("hs:struct", "stable");
+  assert.ok(legacy.includes("Деревенская конюшня"), `struct reply: ${legacy}`);
+  assert.ok(cmd("hs:struct", "nope").includes("Неизвестное старое место"), "unknown legacy name must be reported");
+
+  H.useOldMap(ws.player, "hs:map_mill");
+  assert.ok(cmd("hs:maps").includes("Водяная мельница"), "maps must show the recorded mill");
+
+  assert.ok(cmd("hs:diag").includes("Ошибок нет"), "diag must start clean");
+  H.logError("adminTest", new Error("тестовая ошибка"));
+  const diag = cmd("hs:diag", "5");
+  assert.ok(diag.includes("тестовая ошибка") && diag.includes("Всего ошибок"), `diag must show the error: ${diag}`);
+  assert.ok(cmd("hs:diag", "clear").includes("очищен"), "diag clear must confirm");
+  assert.ok(cmd("hs:diag").includes("Ошибок нет"), "diag must be clean after clear");
+
+  const status = cmd("hs:status");
+  assert.ok(status.includes("2.1.0") && status.includes("Активные события") && status.includes("Ошибок"), `status reply: ${status}`);
+  assert.ok(cmd("hs:version").includes("2.1.0"), "version alias must show 2.1.0");
+  assert.ok(cmd("hs:unknown").includes("Неизвестная команда"), "unknown hs command must be reported");
+
+  assert.equal(H.errorTotal(), 0, `caught errors: ${H.recentErrors().join(" | ")}`);
+  log("OK: hs:breed/horse, hs:npc, hs:call, hs:event list/stop/синонимы, hs:place, hs:struct, hs:maps, hs:diag clear, hs:status, hs:help работают; ошибок мода: 0");
+});
+
 test.after(() => {
   console.log(`\nИтого строк лога: ${LOG.length}; перехваченных ошибок мода: ${H ? H.errorTotal() : "n/a"}`);
 });

@@ -286,14 +286,57 @@ function buildAshAltar(dim: any, x: number, y: number, z: number): void {
   chest(dim, x + 1, y + 1, z + 7, [["minecraft:golden_apple", 1], ["minecraft:golden_carrot", 2]]);
 }
 
-const BUILDERS: { name: string; weight: number; build: (dim: any, x: number, y: number, z: number) => void }[] = [
-  { name: "Деревенская конюшня", weight: 24, build: buildVillageStable },
-  { name: "Дикий загон", weight: 24, build: buildWildPaddock },
-  { name: "Заброшенное ранчо", weight: 20, build: buildAbandonedRanch },
-  { name: "Кочевой лагерь", weight: 14, build: buildNomadCamp },
-  { name: "Святилище рассвета", weight: 9, build: buildDawnSanctuary },
-  { name: "Алтарь пепла", weight: 9, build: buildAshAltar },
+const BUILDERS: { id: string; name: string; weight: number; build: (dim: any, x: number, y: number, z: number) => void }[] = [
+  { id: "stable", name: "Деревенская конюшня", weight: 24, build: buildVillageStable },
+  { id: "paddock", name: "Дикий загон", weight: 24, build: buildWildPaddock },
+  { id: "ranch", name: "Заброшенное ранчо", weight: 20, build: buildAbandonedRanch },
+  { id: "camp", name: "Кочевой лагерь", weight: 14, build: buildNomadCamp },
+  { id: "sanctuary", name: "Святилище рассвета", weight: 9, build: buildDawnSanctuary },
+  { id: "ash_altar", name: "Алтарь пепла", weight: 9, build: buildAshAltar },
 ];
+
+// v2.1 admin: /scriptevent hs:struct [id] places an old-style simple structure.
+export function legacyPlaceNames(): { id: string; title: string }[] {
+  return BUILDERS.map((b) => ({ id: b.id, title: b.name }));
+}
+
+const LEGACY_ALIASES: Record<string, string> = {
+  конюшня: "stable", загон: "paddock", ранчо: "ranch", лагерь: "camp",
+  святилище: "sanctuary", святлище: "sanctuary", пепел: "ash_altar", "алтарь_пепла": "ash_altar",
+};
+
+export function placeLegacyNear(player: any, rawName?: string): { ok: boolean; text: string } {
+  if (!player) return { ok: false, text: "§c[hs] Нужен игрок." };
+  let builder: (typeof BUILDERS)[number] | undefined;
+  const raw = String(rawName ?? "").trim().toLowerCase().replace(/^hs:/, "");
+  if (!raw || raw === "random" || raw === "случайная" || raw === "случайное") {
+    builder = pickBuilder();
+  } else {
+    const id = LEGACY_ALIASES[raw] ?? raw;
+    builder = BUILDERS.find((b) => b.id === id || b.name.toLowerCase() === raw);
+    if (!builder) {
+      return {
+        ok: false,
+        text: `§c[hs] Неизвестное старое место «${rawName}». §7Доступно: ${BUILDERS.map((b) => b.id).join(", ")}`,
+      };
+    }
+  }
+  try {
+    const dim = player.dimension;
+    if (dim.id !== "minecraft:overworld") {
+      return { ok: false, text: "§c[hs] Старые места ставятся только в Верхнем мире." };
+    }
+    const site = findSite(dim, player.location.x, player.location.y, player.location.z);
+    if (!site) return { ok: false, text: "§c[hs] Рядом не нашлось ровного места. Попробуй на открытой поляне." };
+    builder.build(dim, site.x, site.y, site.z);
+    return {
+      ok: true,
+      text: `§6[Табуны и Сёдла] §rПостроено старое место: §e${builder.name} §7(${site.x}, ${site.y}, ${site.z})`,
+    };
+  } catch (e) {
+    return { ok: false, text: `§c[hs] Не удалось построить: ${String((e as any)?.message ?? e)}` };
+  }
+}
 
 function pickBuilder(): (typeof BUILDERS)[number] {
   const total = BUILDERS.reduce((s, b) => s + b.weight, 0);

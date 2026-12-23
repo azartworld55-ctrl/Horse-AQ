@@ -6,7 +6,7 @@
 - Никакого Java Edition (Forge, Fabric, NeoForge, Paper, Spigot, Java resource packs).
 
 ## Структура
-- `src/` — исходники Script API (точка входа `src/main.ts`); `behavior.ts` — поведение табуна (вожак, мать, страх, сон, погода, владелец, поиск корма и воды, кэш поиска блоков), `flight.ts` — полёт пегаса, `events.ts` — события мира 2.0, постройки, ритуалы и старые карты, `diag.ts` — журнал ошибок (`/scriptevent hs:diag`).
+- `src/` — исходники Script API (точка входа `src/main.ts`); `behavior.ts` — поведение табуна (вожак, мать, страх, сон, погода, владелец, поиск корма и воды, кэш поиска блоков), `flight.ts` — полёт пегаса, `events.ts` — события мира 2.0, постройки, ритуалы и старые карты, `admin.ts` — админ-команды `/scriptevent hs:*` (v2.1), `structures.ts` — старые простые места и случайные места мира, `version.ts` — версия и название мода, `diag.ts` — журнал ошибок (`/scriptevent hs:diag`).
 - `packs/behavior_pack/` — BP: `manifest.json`, `entities/`, `items/`, `blocks/`, `loot_tables/`, `structures/hs/` (.mcstructure), `features/`, `feature_rules/`, `scripts/main.js` (генерируется, не править вручную).
 - `packs/resource_pack/` — RP: `manifest.json`, `entity/`, `models/entity/`, `animations/`, `render_controllers/`, `textures/`, `sounds/`, `texts/`, `ui/`.
 - `models/` — `.bbmodel` / `.geo.json` для headless Blockbench MCP.
@@ -14,6 +14,7 @@
 - `docs/reference/` — эталонные файлы `horse*` из `Mojang/bedrock-samples`. **Не копировать их в `packs/`**, ассеты ванилы не распространяем.
 - `docs/TOOLS_RESEARCH.md` — обзор инструментов; `docs/TOOLS_EXTRA.md` — чем закрыты минусы (BDS-тесты, превью моделей, ИИ-черновики, звуки без ffmpeg).
 - `.bds/` — кэш Bedrock Dedicated Server (в git не попадает); `bds-runner.json` — версия BDS.
+- `COMMANDS.md` — все админ-команды `/scriptevent hs:*` с примерами; обновлять вместе с `src/admin.ts`.
 
 ## Команды
 - `npm run typecheck` — проверка типов.
@@ -27,7 +28,7 @@
 - `npm run test:game` — GameTest в настоящем BDS без экрана (`@bedrock-core/bds-runner`); пока тестов нет — «no tests found».
 - `python3 tools/gen_ui_icons.py` — свои иконки `ui_*.png` для названий ванильных предметов в меню (16×16, в `packs/resource_pack/textures/items/`).
 - `npm run check:ui` — проверка всех форм без Minecraft: заголовки, кнопки, body, пути иконок (файл существует в RP, точный регистр, валидный PNG); пишет превью `docs/ui_preview/index.html` и `out/ui_check.json`.
-- `npm run test:ui` — headless-тесты логики (`node --test`): меню, покупка лошади с поводка, продажа лошади с вещами в сумках и при полном инвентаре. Использует фейковые `@minecraft/server` и `@minecraft/server-ui` из `tools/ui_harness/`.
+- `npm run test:ui` — headless-тесты логики (`node --test`): меню, покупка лошади с поводка, продажа лошади с вещами в сумках и при полном инвентаре, старые карты, события 2.0, админ-команды 2.1. Использует фейковые `@minecraft/server` и `@minecraft/server-ui` из `tools/ui_harness/`.
 - `python3 tools/gen_structures.py` — генерация 14 построек 2.0 по чертежам `tools/blueprints/*.json`: `.mcstructure` в `packs/behavior_pack/structures/hs/`, all-air шаблоны очистки событий, `features/`, `feature_rules/`, 5 блоков-алтарей, 8 старых карт, иконки и `src/structures_meta.json`. Запускать после `gen_breeds.py` (он очищает папки items/blocks/textures).
 - `npm run validate:mct` — `npx -y @minecraft/creator-tools validate -i packs` (без принятия EULA; корень репозитория не проверяем — там лежат `tools/`, `src/`, `.gitignore`, которые валидатор считает лишними файлами).
 - `npm run test:bds` — `tools/bds_smoke.sh`: настоящий BDS 1.26.x с пакетами, проверка content log на ошибки скриптов. **Требует твоего согласия с Minecraft EULA.**

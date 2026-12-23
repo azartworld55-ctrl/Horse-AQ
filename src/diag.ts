@@ -44,8 +44,29 @@ export function errorTotal(): number {
   return total;
 }
 
+export function uniqueErrorCount(): number {
+  return counts.size;
+}
+
 export function recentErrors(limit = 10): string[] {
   return recent.slice(-limit);
+}
+
+export function errorBreakdown(limit = 5): string[] {
+  return [...counts.entries()]
+    .sort((a, b) => b[1].n - a[1].n)
+    .slice(0, limit)
+    .map(([key, rec]) => {
+      const i = key.indexOf("|");
+      return `${i >= 0 ? key.slice(0, i) : "?"}: ${i >= 0 ? key.slice(i + 1) : key} ×${rec.n}`;
+    });
+}
+
+// v2.1 admin: /scriptevent hs:diag clear resets the in-memory error journal.
+export function clearErrors(): void {
+  recent.length = 0;
+  counts.clear();
+  total = 0;
 }
 
 export function sendDiag(player: any): void {

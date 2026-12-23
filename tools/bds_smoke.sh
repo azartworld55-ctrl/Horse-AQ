@@ -30,6 +30,7 @@ TIMEOUT="${BDS_TIMEOUT:-180}"
 PORT="${BDS_PORT:-19140}"
 
 echo "[bds] starting BDS: idle=${IDLE}s timeout=${TIMEOUT}s port=${PORT}"
+rm -f "$LOGDIR/bds_latest.log" "$LOGDIR/bds_run.log"
 
 set +e
 npx -y @bedrock-core/bds-runner run --packs packs --all --idle "$IDLE" --timeout "$TIMEOUT" --port "$PORT" > "$LOGDIR/bds_run.log" 2>&1

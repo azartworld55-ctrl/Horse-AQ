@@ -1180,6 +1180,7 @@ export function tickEvents(): void {
 // ---- Manual trigger for /scriptevent hs:event and tests -------------------
 
 export function triggerEvent(kind: string, player?: any): boolean {
+  kind = resolveEventKind(kind);
   let p = player;
   if (!p) p = world.getAllPlayers().find((pl) => pl.dimension.id === "minecraft:overworld") ?? world.getAllPlayers()[0];
   if (!p) return false;
@@ -1233,9 +1234,18 @@ export function triggerEvent(kind: string, player?: any): boolean {
   return false;
 }
 
-export function placeNamed(player: any, name: string): boolean {
-  const info = META.structures[name];
-  if (!info || !player) return false;
+export interface PlaceResult {
+  ok: boolean;
+  key?: string;
+  x?: number;
+  y?: number;
+  z?: number;
+}
+
+export function placeNamedResult(player: any, name: string): PlaceResult {
+  const key = resolvePlaceName(name);
+  const info = key ? META.structures[key] : undefined;
+  if (!key || !info || !player) return { ok: false };
   try {
     const loc = player.location;
     const angle = Math.random() * Math.PI * 2;
@@ -1243,18 +1253,155 @@ export function placeNamed(player: any, name: string): boolean {
     const x = Math.floor(loc.x + Math.cos(angle) * salt);
     const z = Math.floor(loc.z + Math.sin(angle) * salt);
     const y = topSolid(player.dimension, x, loc.y + 3, z);
-    if (!placeStructure(player.dimension, name, x, y, z)) return false;
-    writePlace(name, { x, y, z, dim: player.dimension.id });
-    player.sendMessage(`§6[Табуны и Сёдла] §rПостроено: §e${info.title} §7(${x}, ${y}, ${z})`);
-    return true;
+    if (!placeStructure(player.dimension, key, x, y, z)) return { ok: false };
+    writePlace(key, { x, y, z, dim: player.dimension.id });
+    return { ok: true, key, x, y, z };
   } catch (e) {
     logError("placeNamed", e);
-    return false;
+    return { ok: false };
   }
 }
 
+export function placeNamed(player: any, name: string): boolean {
+  return placeNamedResult(player, name).ok;
+}
+
+// ---- Admin helpers (v2.1) -------------------------------------------------
+
+export const EVENT_KINDS = ["raid", "herd", "fair", "moon", "train", "camp"] as const;
+
+const EVENT_LABELS: Record<string, string> = {
+  raid: "Ночь Чёрного Табуна",
+  herd: "Большой живой табун",
+  fair: "Ярмарка Коноводов",
+  moon: "Ночь Полной Луны",
+  train: "Обоз Коновода",
+  camp: "Лагерь конокрадов",
+  arena: "Волна Древней Арены",
+};
+
+const EVENT_ALIASES: Record<string, string> = {
+  "налёт": "raid", "налет": "raid", "черный_табун": "raid", "чёрный_табун": "raid",
+  "табун": "herd", "большой_табун": "herd",
+  "ярмарка": "fair", "рынок": "fair",
+  "луна": "moon", "полнолуние": "moon", "полная_луна": "moon",
+  "обоз": "train", "караван": "train",
+  "лагерь": "camp", "конокрады": "camp",
+};
+
+export function resolveEventKind(raw: string): string {
+  const s = String(raw ?? "").trim().toLowerCase().replace(/^hs:/, "");
+  return EVENT_ALIASES[s] ?? s;
+}
+
+export function eventLabel(kind: string): string {
+  return EVENT_LABELS[kind] ?? kind;
+}
+
+export interface ActiveEventInfo {
+  kind: string;
+  label: string;
+  x: number;
+  y: number;
+  z: number;
+  cleared: boolean;
+  untilDay?: number;
+}
+
+export function activeEventList(): ActiveEventInfo[] {
+  return readActive().map((e) => ({
+    kind: e.kind,
+    label: eventLabel(e.kind),
+    x: Math.round(e.x),
+    y: Math.round(e.y),
+    z: Math.round(e.z),
+    cleared: !!e.cleared,
+    untilDay: e.untilDay,
+  }));
+}
+
+const PLACE_ALIASES: Record<string, string> = {
+  stable: "royal_stable", "конюшня": "royal_stable", "королевская_конюшня": "royal_stable",
+  mill: "water_mill", "мельница": "water_mill", "водяная_мельница": "water_mill",
+  caravanserai: "caravanserai", "караван-сарай": "caravanserai",
+  manor: "manor", "поместье": "manor",
+  arena: "ancient_arena", "арена": "ancient_arena", "древняя_арена": "ancient_arena",
+  old_wagons: "old_wagons", "повозки": "old_wagons",
+  grotto: "grotto", "грот": "grotto",
+  temple: "unicorn_temple", "храм": "unicorn_temple", "храм_единорога": "unicorn_temple",
+  nest: "pegasus_nest", "гнездо": "pegasus_nest", "облачное_гнездо": "pegasus_nest",
+  ash: "ash_altar", "алтарь_пепла": "ash_altar",
+  moon: "moon_circle", "лунный_круг": "moon_circle",
+  fair: "fair", "ярмарка": "fair",
+  train: "wagon_train", "обоз": "wagon_train",
+  camp: "thieves_camp", "лагерь": "thieves_camp", "лагерь_конокрадов": "thieves_camp",
+};
+
+export function resolvePlaceName(raw: string): string | undefined {
+  const s = String(raw ?? "").trim().toLowerCase();
+  if (!s) return undefined;
+  const bare = s.replace(/^hs:/, "");
+  if (META.structures[bare]) return bare;
+  const alias = PLACE_ALIASES[bare] ?? PLACE_ALIASES[s];
+  if (alias && META.structures[alias]) return alias;
+  for (const key of Object.keys(META.structures)) {
+    const title = String(META.structures[key].title ?? "").toLowerCase();
+    if (title === s || title === bare) return key;
+  }
+  return undefined;
+}
+
+// Stops all active events: removes their mobs and NPCs and clears temporary
+// event buildings. Permanent generated buildings are not touched.
+const EVENT_TAGS = ["hs_raid", "hs_fair_npc", "hs_train_npc", "hs_camp", "hs_camp_horse", "hs_arena_wave"];
+
+export function stopEvents(): { events: number; labels: string[]; removed: number } {
+  const list = readActive();
+  const labels: string[] = [];
+  let removed = 0;
+  const dim = world.getDimension("overworld");
+  for (const ev of list) {
+    labels.push(eventLabel(ev.kind));
+    if (ev.kind === "fair") clearStructure(dim, "fair", ev.x, ev.y, ev.z);
+    else if (ev.kind === "train") clearStructure(dim, "wagon_train", ev.x, ev.y, ev.z);
+    else if (ev.kind === "camp") clearStructure(dim, "thieves_camp", ev.x, ev.y, ev.z);
+  }
+  for (const tag of EVENT_TAGS) {
+    let entities: any[] = [];
+    try {
+      entities = dim.getEntities({ tags: [tag] });
+    } catch {
+      entities = [];
+    }
+    for (const e of entities) {
+      try {
+        e.remove();
+        removed++;
+      } catch {
+        // ignore
+      }
+    }
+  }
+  // Free big-herd horses without deleting them.
+  try {
+    for (const h of dim.getEntities({ tags: ["hs_big_herd"] })) {
+      try {
+        h.removeTag("hs_big_herd");
+        h.removeTag("hs_big_leader");
+      } catch {
+        // ignore
+      }
+    }
+  } catch {
+    // ignore
+  }
+  writeActive([]);
+  wset(FAIR_UNTIL, 0);
+  return { events: list.length, labels, removed };
+}
+
 export function eventHelp(): string {
-  return "/scriptevent hs:event raid|herd|fair|moon|train|camp, hs:place <имя постройки>, hs:maps";
+  return "/scriptevent hs:event <raid|herd|fair|moon|train|camp|list|stop>";
 }
 
 export function allPlaceNames(): string[] {
