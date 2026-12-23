@@ -110,7 +110,7 @@ export function openHorseMenu(player: any, h: any): void {
   const flying = h.getDynamicProperty(S.K.flight) === true;
   const stateRu = flying ? "🪽 В полёте" : rest === 2 ? "💤 Спит" : rest === 1 ? "😴 Отдыхает" : "Бодрствует";
   const wet = h.getDynamicProperty(S.K.wet) === true ? "мокрая" : "сухая";
-  const flyLine = br && br.perk === "glide" ? `\n🪽 Силы полёта: §f${flightStamina(h)}% §7(Небесные поводья — взлёт и посадка)` : "";
+  const flyLine = br && br.perk === "glide" ? `\n🪽 Силы полёта: §f${flightStamina(h)}% §7(посмотри вверх верхом — взлёт, вниз — посадка)` : "";
 
   const body = [
     `§l🐎 ${S.entityName(h)}`,
@@ -383,7 +383,6 @@ const FARRIER_OFFERS: ShopOffer[] = [
   { label: "🛡 Медная конская броня — 6 изумрудов", cost: 6, item: "hs:copper_horse_armor", count: 1 },
   { label: "🛡 Изумрудная конская броня — 12 изумрудов", cost: 12, item: "hs:emerald_horse_armor", count: 1 },
   { label: "🛡 Незеритовая конская броня — 18 изумрудов", cost: 18, item: "hs:netherite_horse_armor", count: 1 },
-  { label: "🪽 Небесные поводья — 8 изумрудов", cost: 8, item: "hs:sky_reins", count: 1 },
   { label: "🪢 Хлыст — 3 изумруда", cost: 3, item: "hs:whip", count: 1 },
   { label: "🪢 Лассо — 4 изумруда", cost: 4, item: "hs:lasso", count: 1 },
   { label: "📜 Свиток лошадей — 3 изумруда", cost: 3, item: "hs:horse_scroll", count: 1 },

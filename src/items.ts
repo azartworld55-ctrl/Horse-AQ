@@ -6,7 +6,6 @@ import { showBondChange } from "./systems";
 import { openQuestMenu, questEvent } from "./quests";
 import { openNameBookMenu, openCartMenu, equipVeltrap, syncHorseVisuals } from "./extras";
 import { grant, recordTamedBreed } from "./achievements";
-import { toggleFlight } from "./flight";
 import { logError } from "./diag";
 
 const BREEDING_FOODS = new Set(["hs:oat_mash", "minecraft:golden_carrot", "hs:sugar_cube", "hs:sweet_carrot"]);
@@ -419,13 +418,6 @@ export function onItemUse(ev: any): void {
     }
     if (id === "hs:name_book") {
       system.run(() => openNameBookMenu(player));
-      return;
-    }
-    if (id === "hs:sky_reins") {
-      const riding = player.getComponent("minecraft:riding") as any;
-      const h = riding?.entityRidingOn;
-      if (h && S.isHorseEntity(h)) toggleFlight(player, h);
-      else player.onScreenDisplay.setActionBar("🪽 Возьми Небесные поводья верхом на пегасе.");
       return;
     }
     if (id === "hs:saddle_lamp") {

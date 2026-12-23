@@ -3,10 +3,12 @@ import * as S from "./state";
 import { breedOfEntity } from "./breeds";
 import { logError } from "./diag";
 
-// v1.6 pegasus flight: takeoff with the Sky Reins, steering with look and
-// movement input, air stamina, height limit and a safe forced descent.
+// v1.6.5 pegasus flight without an item: look up (or double-tap jump while
+// airborne) to take off; look down or press sneak to land. Steering uses look
+// and movement input, with air stamina, height limit and a safe forced descent.
 
 const mounts = new Map<string, string>();
+const jumpHeld = new Map<string, boolean>();
 const HOVER_MAX = 24;
 
 function mountOf(p: any): any {
@@ -15,6 +17,16 @@ function mountOf(p: any): any {
     return r && r.entityRidingOn;
   } catch {
     return undefined;
+  }
+}
+
+function buttonPressed(p: any, button: string): boolean {
+  try {
+    const info = (p as any).inputInfo;
+    if (!info || typeof info.getButtonState !== "function") return false;
+    return String(info.getButtonState(button)).toLowerCase() === "pressed";
+  } catch {
+    return false;
   }
 }
 
@@ -43,25 +55,7 @@ function endFlight(h: any, player?: any, msg?: string): void {
   }
 }
 
-export function toggleFlight(player: any, h: any): boolean {
-  if (!h || !S.isHorseEntity(h)) {
-    player.onScreenDisplay.setActionBar("🪽 Возьми Небесные поводья верхом на пегасе.");
-    return false;
-  }
-  const br = breedOfEntity(h.typeId);
-  if (!br || br.perk !== "glide") {
-    player.onScreenDisplay.setActionBar("🪽 Небесные поводья слушаются только пегаса.");
-    return false;
-  }
-  if (!S.isTamed(h) || h.hasTag("hs_downed")) {
-    player.onScreenDisplay.setActionBar("🪽 Пегас должен быть приручён и здоров.");
-    return false;
-  }
-  if (isFlying(h)) {
-    endFlight(h, player, "🪽 Пегас плавно опускается на землю.");
-    mounts.delete(player.id);
-    return true;
-  }
+function startFlight(player: any, h: any): boolean {
   const st = S.getNum(h, S.K.flySt, 100);
   if (st < 15) {
     player.onScreenDisplay.setActionBar("🪽 Мало сил для взлёта: отдохни на земле.");
@@ -75,7 +69,7 @@ export function toggleFlight(player: any, h: any): boolean {
     mounts.set(player.id, h.id);
     h.applyImpulse({ x: 0, y: 0.75, z: 0 });
     player.addEffect("slow_falling", 240, { amplifier: 0, showParticles: false });
-    player.onScreenDisplay.setActionBar("🪽 Взлёт! Смотри, куда лететь, и жми вперёд. Поводья опускают на землю.");
+    player.onScreenDisplay.setActionBar("🪽 Взлёт! Смотри, куда лететь, и жми вперёд. Смотри вниз или присядь, чтобы сесть.");
   } catch (e) {
     logError("flight.takeoff", e);
     endFlight(h, player, "🪽 Не удалось взлететь.");
@@ -107,17 +101,43 @@ export function tickFlight(): void {
         continue;
       }
     }
-    if (!h || !S.isHorseEntity(h)) continue;
+    if (!h || !S.isHorseEntity(h)) {
+      jumpHeld.delete(p.id);
+      continue;
+    }
 
     let st = Math.max(0, Math.min(100, S.getNum(h, S.K.flySt, 100)));
     if (!isFlying(h)) {
       // Stamina recovers while riding on the ground.
       if (st < 100) S.setNum(h, S.K.flySt, Math.min(100, st + 0.6));
+      // Itemless takeoff: look up, or double-tap jump in the air.
+      const br = breedOfEntity(h.typeId);
+      if (!br || br.perk !== "glide" || !S.isTamed(h) || h.hasTag("hs_downed")) {
+        jumpHeld.delete(p.id);
+        continue;
+      }
+      let jump = buttonPressed(p, "Jump");
+      const prevJump = jumpHeld.get(p.id) === true;
+      jumpHeld.set(p.id, jump);
+      if (!jump || prevJump) continue;
+      let onGround = false;
+      try {
+        onGround = (h as any).isOnGround === true;
+      } catch {
+        onGround = false;
+      }
+      let lookUp = false;
+      try {
+        lookUp = p.getViewDirection().y > 0.5;
+      } catch {
+        lookUp = false;
+      }
+      if (lookUp || !onGround) startFlight(p, h);
       continue;
     }
 
     const br = breedOfEntity(h.typeId);
-    if (!br || br.perk !== "glide") {
+    if (!br || br.perk !== "glide" || !S.isTamed(h) || h.hasTag("hs_downed")) {
       endFlight(h, p, "🪽 Полёт прекращён.");
       mounts.delete(p.id);
       continue;
@@ -140,6 +160,12 @@ export function tickFlight(): void {
         // input may be unavailable on some hosts
       }
       const dir = p.getViewDirection();
+      // Land when the rider looks down or presses sneak.
+      if (dir.y < -0.6 || buttonPressed(p, "Sneak")) {
+        endFlight(h, p, "🪽 Пегас плавно опускается на землю.");
+        mounts.delete(p.id);
+        continue;
+      }
       const len = Math.sqrt(dir.x * dir.x + dir.z * dir.z) || 1;
       const fx = dir.x / len;
       const fz = dir.z / len;
@@ -191,7 +217,7 @@ export function tickFlight(): void {
 
       const alt = Math.max(0, Math.round(loc.y - base));
       const warn = st <= 0 ? " §c⚠ Устал — снижается" : loc.y >= maxY ? " §e⇧ Предел высоты" : "";
-      p.onScreenDisplay.setActionBar(`🪽 Полёт  ${S.bar(st, 100, 8)} ${Math.round(st)}%  §7высота: §f${alt} м${warn}`);
+      p.onScreenDisplay.setActionBar(`🪽 Полёт  ${S.bar(st, 100, 8)} ${Math.round(st)}%  §7высота: §f${alt} м${warn} §7— вниз = посадка`);
     } catch (e) {
       logError("flight.tick", e);
     }

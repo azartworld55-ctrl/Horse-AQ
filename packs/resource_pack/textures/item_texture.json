@@ -86,9 +86,6 @@
     "hs_saddle_lamp": {
       "textures": "textures/items/hs_saddle_lamp"
     },
-    "hs_sky_reins": {
-      "textures": "textures/items/hs_sky_reins"
-    },
     "hs_cart": {
       "textures": "textures/items/hs_cart"
     },
