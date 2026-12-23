@@ -7,5 +7,6 @@ export { errorTotal, recentErrors } from "../../src/diag.ts";
 export * as state from "../../src/state.ts";
 export * as ai from "../../src/ai.ts";
 export * as breeds from "../../src/breeds.ts";
+export { useOldMap, triggerEvent, isFairActive, fairCost, getRecordedMaps, tickEvents, onAltarInteract, placeNamed } from "../../src/events.ts";
 export { __mock, __dimensions, ItemStack, makeEntity, makePlayer } from "@minecraft/server";
 export { __ui, __h } from "@minecraft/server-ui";

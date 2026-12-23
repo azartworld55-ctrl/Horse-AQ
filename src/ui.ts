@@ -8,6 +8,7 @@ import { grant } from "./achievements";
 import { flightStamina } from "./flight";
 import { GOAL_RU, goalOf, isCold } from "./behavior";
 import * as AI from "./ai";
+import { fairCost, getRecordedMaps, isFairActive } from "./events";
 import {
   backEntry,
   buildForm,
@@ -689,11 +690,13 @@ function openTraderBreeds(player: any): void {
   const again = () => openTraderBreeds(player);
   const body =
     `§7Изумрудов у тебя: §a${countItem(player, "minecraft:emerald")}\n` +
+    (isFairActive() ? "§d🎪 Ярмарка Коноводов: скидка 25% на всех лошадей и товары!\n" : "") +
     "§7Лошадь появится рядом в свободном месте. Цены меняются каждое утро.";
   const entries: any[] = [];
   TRADER_BREEDS.forEach((id, i) => {
-    const cost = dayPrice(day, i, 12);
-    const arrow = cost < 12 ? "📉" : cost > 12 ? "📈" : "";
+    const baseCost = dayPrice(day, i, 12);
+    const cost = fairCost(baseCost);
+    const arrow = baseCost < 12 ? "📉" : baseCost > 12 ? "📈" : "";
     entries.push(
       button(`🐴 ${breedRu(id)} — ${cost} ${emeraldWord(cost)} ${arrow}`.trim(), () => {
         if (countItem(player, "minecraft:emerald") < cost) {
@@ -728,11 +731,15 @@ function openTraderBreeds(player: any): void {
 function openTraderGoods(player: any): void {
   const day = dayAndIndex();
   const again = () => openTraderGoods(player);
-  const body = `§7Изумрудов у тебя: §a${countItem(player, "minecraft:emerald")}\n§7Корма и семена. Цены меняются каждое утро.`;
+  const body =
+    `§7Изумрудов у тебя: §a${countItem(player, "minecraft:emerald")}\n` +
+    (isFairActive() ? "§d🎪 Ярмарка Коноводов: скидка 25% на корма и семена!\n" : "") +
+    "§7Корма и семена. Цены меняются каждое утро.";
   const entries: any[] = [];
   TRADER_GOODS.forEach((o, i) => {
-    const cost = dayPrice(day, i + 10, o.base);
-    const arrow = cost < o.base ? "📉" : cost > o.base ? "📈" : "";
+    const baseCost = dayPrice(day, i + 10, o.base);
+    const cost = fairCost(baseCost);
+    const arrow = baseCost < o.base ? "📉" : baseCost > o.base ? "📈" : "";
     entries.push(
       button(`${o.label} — ${cost} ${emeraldWord(cost)} ${arrow}`.trim(), () => {
         if (!takeItem(player, "minecraft:emerald", cost)) {
@@ -833,9 +840,13 @@ const FARRIER_TOOLS: Array<[string, number]> = [
 
 function openFarrierList(player: any, title: string, emoji: string, list: Array<[string, number]>): void {
   const again = () => openFarrierList(player, title, emoji, list);
-  const body = `§7Изумрудов у тебя: §a${countItem(player, "minecraft:emerald")}\n§7Нажми на предмет, чтобы купить.`;
+  const body =
+    `§7Изумрудов у тебя: §a${countItem(player, "minecraft:emerald")}\n` +
+    (isFairActive() ? "§d🎪 Ярмарка Коноводов: скидка 25% у Шорника!\n" : "") +
+    "§7Нажми на предмет, чтобы купить.";
   const entries: any[] = [];
-  for (const [id, cost] of list) {
+  for (const [id, baseCost] of list) {
+    const cost = fairCost(baseCost);
     entries.push(
       button(`${emoji} ${itemRu(id)} — ${cost} ${emeraldWord(cost)}`, () => {
         if (!takeItem(player, "minecraft:emerald", cost)) {
@@ -981,21 +992,86 @@ function openScrollCard(player: any, h: any, tab: "mine" | "all", page: number):
   ]);
 }
 
-function openScroll(player: any, tab: "mine" | "all", page: number): void {
+type ScrollTab = "mine" | "all" | "maps";
+
+const MAP_ICON_BY_PLACE: Record<string, string> = {
+  royal_stable: "hs:map_royal_stable",
+  water_mill: "hs:map_mill",
+  caravanserai: "hs:map_caravanserai",
+  ancient_arena: "hs:map_arena",
+  unicorn_temple: "hs:map_unicorn",
+  pegasus_nest: "hs:map_pegasus",
+  ash_altar: "hs:map_infernal",
+  moon_circle: "hs:map_moon",
+};
+
+function trackMapCompass(player: any, m: { label: string; x: number; y: number; z: number }): void {
+  const token = (compassTokens.get(player.id) ?? 0) + 1;
+  compassTokens.set(player.id, token);
+  let ticks = 0;
+  const target = { x: m.x + 0.5, y: m.y, z: m.z + 0.5 };
+  const timer = system.runInterval(() => {
+    if (compassTokens.get(player.id) !== token || ticks++ > 20) {
+      system.clearRun(timer);
+      return;
+    }
+    try {
+      if ((player as any).isValid === false) {
+        system.clearRun(timer);
+        return;
+      }
+      const d = distTo(player.location, target);
+      player.onScreenDisplay.setActionBar(
+        `🧭 ${m.label}: ${directionArrow(player.location, target)} ${directionWord(player.location, target)} · ${Math.round(d)} м (${m.x}, ${m.z})`,
+      );
+    } catch {
+      system.clearRun(timer);
+    }
+  }, 10);
+}
+
+function openScroll(player: any, tab: ScrollTab, page: number): void {
+  const maps = getRecordedMaps();
+  const mineCount = scrollList(player, "mine").length;
+  const allCount = scrollList(player, "all").length;
+  const tabEntries: any[] = [
+    button(`${tab === "mine" ? "✓ " : ""}👤 Мои (${mineCount})`, () => openScroll(player, "mine", 0)),
+    button(`${tab === "all" ? "✓ " : ""}🌍 Все рядом (${allCount})`, () => openScroll(player, "all", 0)),
+    button(`${tab === "maps" ? "✓ " : ""}🗺 Карты (${maps.length})`, () => openScroll(player, "maps", 0), iconOf("hs:map_moon")),
+  ];
+  if (tab === "maps") {
+    const body =
+      `§7Записано карт: §e${maps.length}\n` +
+      "§7Старые карты из сундуков попадают сюда после использования.\n" +
+      "§7Нажми на карту — покажу направление на 10 секунд.";
+    const entries: any[] = [...tabEntries, { kind: "divider" }];
+    if (maps.length === 0) {
+      entries.push({ kind: "label", text: "§7Пока нет записанных карт. Ищи старые карты в сундуках построек, ярмарки и обоза." });
+    }
+    for (const m of maps) {
+      entries.push(
+        button(
+          `🗺 ${m.label} — ${m.x}, ${m.z}`,
+          () => trackMapCompass(player, m),
+          iconOf(MAP_ICON_BY_PLACE[m.place] ?? "hs:map_moon"),
+        ),
+      );
+    }
+    entries.push({ kind: "divider" });
+    entries.push(button("✖ Закрыть", () => undefined));
+    buildForm(player, "📜 Свиток лошадей", body, entries);
+    return;
+  }
   const list = scrollList(player, tab);
   const total = list.length;
   const pages = Math.max(1, Math.ceil(total / SCROLL_PAGE));
   const p = Math.max(0, Math.min(pages - 1, page));
   const slice = list.slice(p * SCROLL_PAGE, p * SCROLL_PAGE + SCROLL_PAGE);
-  const mineCount = tab === "mine" ? total : scrollList(player, "mine").length;
   const body =
     `§7Показано: §e${total === 0 ? 0 : p * SCROLL_PAGE + 1}–${p * SCROLL_PAGE + slice.length} §7из §e${total}` +
     (pages > 1 ? ` §7(стр. ${p + 1}/${pages})` : "") +
     "\n§7Нажми на лошадь, чтобы открыть карточку с компасом и паспортом.";
-  const entries: any[] = [];
-  entries.push(button(`${tab === "mine" ? "✓ " : ""}👤 Мои (${mineCount})`, () => openScroll(player, "mine", 0)));
-  entries.push(button(`${tab === "all" ? "✓ " : ""}🌍 Все рядом (${scrollList(player, "all").length})`, () => openScroll(player, "all", 0)));
-  entries.push({ kind: "divider" });
+  const entries: any[] = [...tabEntries, { kind: "divider" }];
   if (slice.length === 0) {
     entries.push({ kind: "label", text: tab === "mine" ? "§7У тебя пока нет приручённых лошадей рядом." : "§7Рядом нет приручённых лошадей." });
   }
@@ -1024,6 +1100,6 @@ function openScroll(player: any, tab: "mine" | "all", page: number): void {
   buildForm(player, "📜 Свиток лошадей", body, entries);
 }
 
-export function showScroll(player: any): void {
-  openScroll(player, "mine", 0);
+export function showScroll(player: any, tab: ScrollTab = "mine"): void {
+  openScroll(player, tab, 0);
 }

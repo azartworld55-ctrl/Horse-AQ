@@ -1,0 +1,391 @@
+{
+ "name": "caravanserai",
+ "title": "Пустынный караван-сарай",
+ "size": [
+  25,
+  10,
+  25
+ ],
+ "palette": {
+  "A": "minecraft:smooth_sandstone",
+  "B": "minecraft:water",
+  "C": "minecraft:cut_sandstone",
+  "D": "minecraft:sandstone",
+  "E": "minecraft:sandstone_slab",
+  "F": "minecraft:chiseled_sandstone",
+  "G": "minecraft:jungle_log",
+  "H": "minecraft:jungle_leaves",
+  "I": "minecraft:oak_fence",
+  "J": "minecraft:red_wool",
+  "K": "minecraft:yellow_wool",
+  "L": "minecraft:blue_wool",
+  "M": "minecraft:purple_wool",
+  "N": "minecraft:barrel",
+  "O": "minecraft:oak_slab",
+  "P": "hs:paddock_gate",
+  "Q": "hs:stall",
+  "R": "hs:feed_trough",
+  "S": "hs:water_trough",
+  "T": "hs:salt_lick",
+  "U": "minecraft:chest",
+  "V": "minecraft:campfire"
+ },
+ "layers": [
+  [
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAABBBAAAAAAAAAAA",
+   "AAAAAAAAAAABBBAAAAAAAAAAA",
+   "AAAAAAAAAAABBBAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA"
+  ],
+  [
+   "C                       C",
+   "                         ",
+   "  G                   G  ",
+   "                 V       ",
+   "    D       D       D    ",
+   "        NOO              ",
+   "        OON              ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "    D               D    ",
+   "                         ",
+   " IIIIIIII FFFFF          ",
+   " I      I F   F          ",
+   " IQ   Q I F   F          ",
+   " I      I F   F          ",
+   " I      I FFFFF          ",
+   " I R S  I                ",
+   " I  D  TI           DU   ",
+   " I      I            U   ",
+   " IIIPPIII         N   G  ",
+   "                         ",
+   "C                       C"
+  ],
+  [
+   "CDDDDDDDDD     DDDDDDDDDC",
+   "D                       D",
+   "D G                   G D",
+   "D                       D",
+   "D   D       D       D   D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D   D               D   D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D   D               D   D",
+   "D                       D",
+   "D G                   G D",
+   "D                       D",
+   "CDDDDDDDDDDDDDDDDDDDDDDDC"
+  ],
+  [
+   "CDDDDDDDDD     DDDDDDDDDC",
+   "D                       D",
+   "D G                   G D",
+   "D                       D",
+   "D   D       D       D   D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D       IIIIIIIII       D",
+   "D                       D",
+   "D                       D",
+   "D       IIIIIIIII       D",
+   "D   D               D   D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D   D               D   D",
+   "D                       D",
+   "D G                   G D",
+   "D                       D",
+   "CDDDDDDDDDDDDDDDDDDDDDDDC"
+  ],
+  [
+   "CDDDDDDDDD     DDDDDDDDDC",
+   "D                       D",
+   "D G                   G D",
+   "D                       D",
+   "D   D       D       D   D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D       JKLMJKLMJ       D",
+   "D       JKLMJKLMJ       D",
+   "D       JKLMJKLMJ       D",
+   "D       JKLMJKLMJ       D",
+   "D   D               D   D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D                       D",
+   "D   D               D   D",
+   "D                       D",
+   "D G                   G D",
+   "D                       D",
+   "CDDDDDDDDDDDDDDDDDDDDDDDC"
+  ],
+  [
+   "EEEEEEEEEEFFFFFEEEEEEEEEE",
+   "E                       E",
+   "E G                   G E",
+   "E                       E",
+   "E   E       E       E   E",
+   "E                       E",
+   "E                       E",
+   "E                       E",
+   "E                       E",
+   "E                       E",
+   "E                       E",
+   "E                       E",
+   "E   E               E   E",
+   "E                       E",
+   "E                       E",
+   "E                       E",
+   "E                       E",
+   "E                       E",
+   "E                       E",
+   "E                       E",
+   "E   E               E   E",
+   "E                       E",
+   "E G                   G E",
+   "E                       E",
+   "EEEEEEEEEEEEEEEEEEEEEEEEE"
+  ],
+  [
+   "D D D D D D D D D D D D D",
+   " HHH                 HHH ",
+   "DHHH                 HHHD",
+   " HHH                 HHH ",
+   "D                       D",
+   "                         ",
+   "D                       D",
+   "                         ",
+   "D                       D",
+   "                         ",
+   "D                       D",
+   "                         ",
+   "D                       D",
+   "                         ",
+   "D                       D",
+   "                         ",
+   "D                       D",
+   "                         ",
+   "D                       D",
+   "                         ",
+   "D                       D",
+   " HHH                 HHH ",
+   "DHHH                 HHHD",
+   " HHH                 HHH ",
+   "D D D D D D D D D D D D D"
+  ],
+  [
+   "C                       C",
+   "                         ",
+   "  H                   H  ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "  H                   H  ",
+   "                         ",
+   "C                       C"
+  ],
+  [
+   "F                       F",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "F                       F"
+  ],
+  [
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         "
+  ]
+ ],
+ "chests": [
+  {
+   "pos": [
+    21,
+    1,
+    20
+   ],
+   "loot": [
+    [
+     "hs:map_caravanserai",
+     1
+    ],
+    [
+     "hs:sugar_cube",
+     6
+    ],
+    [
+     "hs:light_horseshoe",
+     1
+    ],
+    [
+     "minecraft:emerald",
+     4
+    ]
+   ]
+  },
+  {
+   "pos": [
+    21,
+    1,
+    21
+   ],
+   "loot": [
+    [
+     "hs:veltrap_yellow",
+     1
+    ],
+    [
+     "hs:veltrap_blue",
+     1
+    ],
+    [
+     "hs:oats",
+     8
+    ]
+   ]
+  }
+ ],
+ "entities": [
+  {
+   "id": "hs:trader",
+   "pos": [
+    9.5,
+    1.0,
+    7.5
+   ],
+   "rot": [
+    180.0,
+    0.0
+   ]
+  },
+  {
+   "id": "hs:arabian",
+   "pos": [
+    2.5,
+    1.0,
+    16.5
+   ],
+   "rot": [
+    180.0,
+    0.0
+   ]
+  },
+  {
+   "id": "hs:akhal_teke",
+   "pos": [
+    6.5,
+    1.0,
+    16.5
+   ],
+   "rot": [
+    180.0,
+    0.0
+   ]
+  }
+ ]
+}

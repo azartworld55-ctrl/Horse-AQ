@@ -1,0 +1,72 @@
+{
+  "format_version": "1.13.0",
+  "minecraft:structure_template_feature": {
+    "description": {
+      "identifier": "hs:moon_circle"
+    },
+    "structure_name": "hs:moon_circle",
+    "adjustment_radius": 4,
+    "facing_direction": "random",
+    "constraints": {
+      "grounded": {},
+      "unburied": {},
+      "block_intersection": {
+        "block_allowlist": [
+          "minecraft:air",
+          "minecraft:short_grass",
+          "minecraft:tall_grass",
+          "minecraft:grass",
+          "minecraft:fern",
+          "minecraft:large_fern",
+          "minecraft:dead_bush",
+          "minecraft:snow_layer",
+          "minecraft:water",
+          "minecraft:flowing_water",
+          "minecraft:lava",
+          "minecraft:flowing_lava",
+          "minecraft:stone",
+          "minecraft:dirt",
+          "minecraft:grass_block",
+          "minecraft:coarse_dirt",
+          "minecraft:sand",
+          "minecraft:red_sand",
+          "minecraft:sandstone",
+          "minecraft:gravel",
+          "minecraft:moss_block",
+          "minecraft:podzol",
+          "minecraft:netherrack",
+          "minecraft:basalt",
+          "minecraft:blackstone",
+          "minecraft:lava",
+          "minecraft:oak_leaves",
+          "minecraft:spruce_leaves",
+          "minecraft:birch_leaves",
+          "minecraft:jungle_leaves",
+          "minecraft:acacia_leaves",
+          "minecraft:dark_oak_leaves",
+          "minecraft:cherry_leaves",
+          "minecraft:mangrove_leaves",
+          "minecraft:oak_log",
+          "minecraft:spruce_log",
+          "minecraft:birch_log",
+          "minecraft:jungle_log",
+          "minecraft:acacia_log",
+          "minecraft:dark_oak_log",
+          "minecraft:cherry_log",
+          "minecraft:mangrove_log",
+          "minecraft:azalea_leaves",
+          "minecraft:azalea_leaves_flowered",
+          "minecraft:cave_vines",
+          "minecraft:glow_lichen",
+          "minecraft:moss_carpet",
+          "minecraft:vine",
+          "minecraft:sugar_cane",
+          "minecraft:ice",
+          "minecraft:packed_ice",
+          "minecraft:terracotta",
+          "minecraft:clay"
+        ]
+      }
+    }
+  }
+}

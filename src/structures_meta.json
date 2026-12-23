@@ -1,0 +1,178 @@
+{
+  "structures": {
+    "royal_stable": {
+      "title": "Королевская конюшня",
+      "size": [
+        25,
+        12,
+        17
+      ],
+      "event": false,
+      "clear": null
+    },
+    "water_mill": {
+      "title": "Водяная мельница и овсяная ферма",
+      "size": [
+        25,
+        8,
+        17
+      ],
+      "event": false,
+      "clear": null
+    },
+    "caravanserai": {
+      "title": "Пустынный караван-сарай",
+      "size": [
+        25,
+        10,
+        25
+      ],
+      "event": false,
+      "clear": null
+    },
+    "manor": {
+      "title": "Поместье",
+      "size": [
+        21,
+        11,
+        17
+      ],
+      "event": false,
+      "clear": null
+    },
+    "ancient_arena": {
+      "title": "Руины Древней Арены",
+      "size": [
+        21,
+        8,
+        21
+      ],
+      "event": false,
+      "clear": null
+    },
+    "old_wagons": {
+      "title": "Поле Старых Повозок",
+      "size": [
+        19,
+        5,
+        15
+      ],
+      "event": false,
+      "clear": null
+    },
+    "grotto": {
+      "title": "Подземный Грот-Приют",
+      "size": [
+        15,
+        8,
+        15
+      ],
+      "event": false,
+      "clear": null
+    },
+    "unicorn_temple": {
+      "title": "Храм Рога и Вишни",
+      "size": [
+        19,
+        10,
+        19
+      ],
+      "event": false,
+      "clear": null
+    },
+    "pegasus_nest": {
+      "title": "Облачное Гнездо",
+      "size": [
+        17,
+        11,
+        17
+      ],
+      "event": false,
+      "clear": null
+    },
+    "ash_altar": {
+      "title": "Алтарь Пепла",
+      "size": [
+        17,
+        10,
+        17
+      ],
+      "event": false,
+      "clear": null
+    },
+    "moon_circle": {
+      "title": "Лунный круг камней",
+      "size": [
+        17,
+        6,
+        17
+      ],
+      "event": false,
+      "clear": null
+    },
+    "fair": {
+      "title": "Ярмарка Коноводов",
+      "size": [
+        19,
+        6,
+        17
+      ],
+      "event": true,
+      "clear": "hs:fair_clear"
+    },
+    "wagon_train": {
+      "title": "Обоз Коновода",
+      "size": [
+        19,
+        5,
+        11
+      ],
+      "event": true,
+      "clear": "hs:wagon_train_clear"
+    },
+    "thieves_camp": {
+      "title": "Лагерь конокрадов",
+      "size": [
+        15,
+        5,
+        15
+      ],
+      "event": true,
+      "clear": "hs:thieves_camp_clear"
+    }
+  },
+  "places": {
+    "royal_stable": {
+      "item": "map_royal_stable",
+      "title": "Старая карта: Королевская конюшня"
+    },
+    "water_mill": {
+      "item": "map_mill",
+      "title": "Старая карта: Водяная мельница"
+    },
+    "caravanserai": {
+      "item": "map_caravanserai",
+      "title": "Старая карта: Караван-сарай"
+    },
+    "ancient_arena": {
+      "item": "map_arena",
+      "title": "Старая карта: Древняя арена"
+    },
+    "unicorn_temple": {
+      "item": "map_unicorn",
+      "title": "Старая карта: Храм Рога и Вишни"
+    },
+    "pegasus_nest": {
+      "item": "map_pegasus",
+      "title": "Старая карта: Облачное гнездо"
+    },
+    "ash_altar": {
+      "item": "map_infernal",
+      "title": "Старая карта: Алтарь Пепла"
+    },
+    "moon_circle": {
+      "item": "map_moon",
+      "title": "Старая карта: Лунный круг"
+    }
+  }
+}

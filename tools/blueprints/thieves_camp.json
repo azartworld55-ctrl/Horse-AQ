@@ -1,0 +1,142 @@
+{
+ "name": "thieves_camp",
+ "title": "Лагерь конокрадов",
+ "size": [
+  15,
+  5,
+  15
+ ],
+ "palette": {
+  "A": "minecraft:coarse_dirt",
+  "B": "minecraft:black_wool",
+  "C": "minecraft:gray_wool",
+  "D": "minecraft:iron_bars",
+  "E": "hs:paddock_gate",
+  "F": "minecraft:hay_block",
+  "G": "hs:water_trough",
+  "H": "minecraft:campfire",
+  "I": "minecraft:oak_log",
+  "J": "minecraft:chest",
+  "K": "minecraft:barrel",
+  "L": "hs:saddle_rack"
+ },
+ "layers": [
+  [
+   "AAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAA"
+  ],
+  [
+   "               ",
+   " BCBC     CBCB ",
+   " B  C     C  B ",
+   " B  C     C  B ",
+   " B  C IHI C  B ",
+   "               ",
+   "               ",
+   "               ",
+   "               ",
+   "   D     D  K  ",
+   "   DF    D     ",
+   "   E     E     ",
+   " L D    GD  J  ",
+   "   D     D     ",
+   "               "
+  ],
+  [
+   "               ",
+   " CBCB     BCBC ",
+   " C  B     B  C ",
+   " C  B     B  C ",
+   " C  B     B  C ",
+   "               ",
+   "               ",
+   "               ",
+   "               ",
+   "   D     D     ",
+   "   D     D     ",
+   "   D     D     ",
+   "   D     D     ",
+   "   D     D     ",
+   "               "
+  ],
+  [
+   "               ",
+   " BCBC     CBCB ",
+   " B  C     C  B ",
+   " B  C     C  B ",
+   " B  C     C  B ",
+   "               ",
+   "               ",
+   "               ",
+   "               ",
+   "               ",
+   "               ",
+   "               ",
+   "               ",
+   "               ",
+   "               "
+  ],
+  [
+   " BBB      BBB  ",
+   "BBBBB    BBBBB ",
+   "BBBBBB   BBBBBB",
+   "BBBBB    BBBBB ",
+   " BBB      BBB  ",
+   "  B        B   ",
+   "               ",
+   "               ",
+   "               ",
+   "               ",
+   "               ",
+   "               ",
+   "               ",
+   "               ",
+   "               "
+  ]
+ ],
+ "chests": [
+  {
+   "pos": [
+    12,
+    1,
+    12
+   ],
+   "loot": [
+    [
+     "hs:map_arena",
+     1
+    ],
+    [
+     "minecraft:emerald",
+     8
+    ],
+    [
+     "hs:saddle_race",
+     1
+    ],
+    [
+     "hs:sugar_cube",
+     4
+    ],
+    [
+     "hs:map_unicorn",
+     1
+    ]
+   ]
+  }
+ ],
+ "entities": []
+}

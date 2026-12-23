@@ -1052,7 +1052,10 @@ function behaviorOf(h: any, p: any, dim: any, weather: Weather, night: boolean, 
 
   if (threat) {
     const storm = weather === "thunder";
-    if ((trait === "shy" || (!tamed && storm && trait !== "brave" && trait !== "calm")) && Math.random() < 0.75) {
+    // v2.0: on a full moon night horses fear the dark much less.
+    const calmMoon = S.isFullMoonNight();
+    const shyPanic = trait === "shy" && (!calmMoon || Math.random() < 0.25);
+    if ((shyPanic || (!tamed && storm && trait !== "brave" && trait !== "calm")) && Math.random() < 0.75) {
       panic(h, threat.location);
       brainSet(h, "idle", 60, now, undefined, now);
       return;

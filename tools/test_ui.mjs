@@ -332,6 +332,70 @@ test("C2. продажа при полном инвентаре: лишнее п
   log(`OK: цена ${price}; при полном инвентаре ${Object.values(drops).reduce((a, b) => a + b, 0)} предметов упали на землю и учтены; потерь и дупов нет; ошибок мода: 0`);
 });
 
+test("D. старые карты: использование записывает координаты в Свиток → «Карты»", async () => {
+  log("=== D. Старые карты и вкладка «Карты» ===");
+  const ws = setupWorld(H, { trader: false });
+  assert.equal(H.useOldMap(ws.player, "hs:map_unicorn"), true, "map must be handled");
+  const placed = H.__mock.structures.map((s) => s.id);
+  assert.ok(placed.includes("hs:unicorn_temple"), `map must place its landmark: ${placed.join(", ")}`);
+  const maps = H.getRecordedMaps();
+  assert.equal(maps.length, 1, `one recorded map expected, got ${maps.length}`);
+  assert.ok(maps[0].label.includes("Храм Рога и Вишни"), `map label: ${maps[0].label}`);
+  log(`Карта записана: ${maps[0].label} (${maps[0].x}, ${maps[0].z})`);
+  assert.ok(H.__mock.actionBars.some((a) => a.text.includes("записана в Свиток")), "action bar must confirm the map record");
+  H.showScroll(ws.player, "maps");
+  const form = H.__ui.last().form;
+  assert.equal(form.title, "📜 Свиток лошадей");
+  const idx = form.buttons.findIndex((b) => b.text.includes("Храм Рога и Вишни"));
+  assert.ok(idx >= 0, `map button missing: ${form.buttons.map((b) => b.text).join(" | ")}`);
+  assert.ok(/-?\d+, -?\d+/.test(form.buttons[idx].text), `map button must show coordinates: ${form.buttons[idx].text}`);
+  await H.__ui.answerOldest(idx);
+  assert.ok(H.__mock.actionBars.some((a) => a.text.includes("Храм Рога и Вишни")), "compass must show the landmark name");
+  // repeat use must not place a second copy
+  H.useOldMap(ws.player, "hs:map_unicorn");
+  assert.equal(H.__mock.structures.filter((s) => s.id === "hs:unicorn_temple").length, 1, "second use must reuse the recorded place");
+  assert.equal(H.getRecordedMaps().length, 1);
+  assert.equal(H.errorTotal(), 0, `caught errors: ${H.recentErrors().join(" | ")}`);
+  log("OK: карта записана, вкладка показывает координаты, компас работает, повтор не дублирует постройку; ошибок мода: 0");
+});
+
+test("E. события 2.0: ярмарка даёт скидку, налёт Чёрного Табуна появляется и не ломает мод", async () => {
+  log("=== E. События: ярмарка и Чёрный Табун ===");
+  const ws = setupWorld(H, { trader: false });
+  assert.equal(H.isFairActive(), false, "no fair at start");
+  assert.equal(H.fairCost(12), 12, "no discount without fair");
+  assert.equal(H.triggerEvent("fair", ws.player), true, "fair must start on flat ground");
+  assert.ok(H.__mock.structures.some((s) => s.id === "hs:fair"), "fair structure must be placed");
+  assert.equal(H.isFairActive(), true, "fair must be active");
+  assert.equal(H.fairCost(12), 9, `fair discount must be 25%: ${H.fairCost(12)}`);
+  assert.ok(H.__mock.entities.some((e) => e.typeId === "hs:trader" && e.hasTag("hs_fair_npc")), "fair trader must spawn");
+  H.openTraderMenu(ws.player);
+  await answer("Призвать породу");
+  const form = H.__ui.last().form;
+  assert.ok(form.body.includes("скидка 25%"), `trader body must mention the fair discount: ${form.body}`);
+  log("Ярмарка: скидка 25% работает, Коновод и Шорник приехали");
+  await H.__ui.answerOldest(undefined);
+
+  const ws2 = setupWorld(H, { trader: false });
+  assert.equal(H.triggerEvent("raid", ws2.player), true, "raid must start");
+  const raiders = H.__mock.entities.filter((e) => e.hasTag("hs_raid"));
+  assert.ok(raiders.some((e) => e.typeId === "minecraft:zombie_horse"), "zombie horses must spawn");
+  assert.ok(raiders.some((e) => e.hasTag("hs_raid_captain")), "raid captain must exist");
+  assert.ok(H.__mock.actionBars.some((a) => a.text.includes("Чёрного Табуна")), "raid notification must show");
+  log(`Чёрный Табун: всадников и лошадей ${raiders.length}, капитан есть`);
+  // kill all raiders and tick: victory reward must be given once
+  for (const e of raiders) e.remove();
+  const before = invCount(ws2.player, "minecraft:emerald");
+  H.tickEvents();
+  const after = invCount(ws2.player, "minecraft:emerald");
+  assert.equal(after, before + 4, `raid victory must give 4 emeralds: ${before} -> ${after}`);
+  H.tickEvents();
+  assert.equal(invCount(ws2.player, "minecraft:emerald"), after, "raid reward must be given only once");
+  assert.ok(H.__mock.actionBars.some((a) => a.text.includes("Чёрный Табун разбит")), "victory message must show");
+  assert.equal(H.errorTotal(), 0, `caught errors: ${H.recentErrors().join(" | ")}`);
+  log("OK: ярмарка и налёт работают, награда за победу выдаётся один раз; ошибок мода: 0");
+});
+
 test.after(() => {
   console.log(`\nИтого строк лога: ${LOG.length}; перехваченных ошибок мода: ${H ? H.errorTotal() : "n/a"}`);
 });

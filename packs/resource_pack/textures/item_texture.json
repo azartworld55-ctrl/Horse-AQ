@@ -187,6 +187,45 @@
     },
     "hs_salt_lick": {
       "textures": "textures/items/hs_salt_lick"
+    },
+    "hs_altar_dawn": {
+      "textures": "textures/items/hs_altar_dawn"
+    },
+    "hs_altar_sky": {
+      "textures": "textures/items/hs_altar_sky"
+    },
+    "hs_altar_ash": {
+      "textures": "textures/items/hs_altar_ash"
+    },
+    "hs_altar_moon": {
+      "textures": "textures/items/hs_altar_moon"
+    },
+    "hs_altar_arena": {
+      "textures": "textures/items/hs_altar_arena"
+    },
+    "hs_map_royal_stable": {
+      "textures": "textures/items/hs_map_royal_stable"
+    },
+    "hs_map_mill": {
+      "textures": "textures/items/hs_map_mill"
+    },
+    "hs_map_caravanserai": {
+      "textures": "textures/items/hs_map_caravanserai"
+    },
+    "hs_map_arena": {
+      "textures": "textures/items/hs_map_arena"
+    },
+    "hs_map_unicorn": {
+      "textures": "textures/items/hs_map_unicorn"
+    },
+    "hs_map_pegasus": {
+      "textures": "textures/items/hs_map_pegasus"
+    },
+    "hs_map_infernal": {
+      "textures": "textures/items/hs_map_infernal"
+    },
+    "hs_map_moon": {
+      "textures": "textures/items/hs_map_moon"
     }
   }
 }

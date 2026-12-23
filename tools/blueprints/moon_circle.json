@@ -1,0 +1,162 @@
+{
+ "name": "moon_circle",
+ "title": "Лунный круг камней",
+ "size": [
+  17,
+  6,
+  17
+ ],
+ "palette": {
+  "A": "minecraft:grass_block",
+  "B": "minecraft:mossy_cobblestone",
+  "C": "minecraft:stone_bricks",
+  "D": "minecraft:moss_block",
+  "E": "minecraft:chiseled_stone_bricks",
+  "F": "minecraft:mossy_stone_bricks",
+  "G": "minecraft:glowstone",
+  "H": "minecraft:lantern",
+  "I": "hs:altar_moon",
+  "J": "minecraft:chest",
+  "K": "minecraft:barrel"
+ },
+ "layers": [
+  [
+   "AAAAAAAAAAAAAAAAA",
+   "AAAAAAAABAAAAAAAA",
+   "AAAAACDBCCDCAAAAA",
+   "AAAACCBDCBCDBAAAA",
+   "AAACDBCCDCCBDCAAA",
+   "AACCBDCBCDBCCDCAA",
+   "AADBCCDCCBDCBCDAA",
+   "AABDCBCEEECDCCBAA",
+   "ABCCDCCEEEBCDBCCA",
+   "AACBCDBEEECCBDCAA",
+   "AADCCBDCBCDBCCDAA",
+   "AACDBCCDCCBDCBCAA",
+   "AAABDCBCDBCCDCAAA",
+   "AAAACDCCBDCBCAAAA",
+   "AAAAACDBCCDCAAAAA",
+   "AAAAAAAACAAAAAAAA",
+   "AAAAAAAAAAAAAAAAA"
+  ],
+  [
+   "                 ",
+   "                 ",
+   "        F     K  ",
+   "                 ",
+   "    C       H    ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "  C     I     F  ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "    H       C    ",
+   "                 ",
+   "  J     C        ",
+   "                 ",
+   "                 "
+  ],
+  [
+   "                 ",
+   "                 ",
+   "        F        ",
+   "                 ",
+   "    C       C    ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "  C           F  ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "    F       C    ",
+   "                 ",
+   "        C        ",
+   "                 ",
+   "                 "
+  ],
+  [
+   "                 ",
+   "                 ",
+   "        F        ",
+   "                 ",
+   "    G       G    ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "  C           F  ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "    G       G    ",
+   "                 ",
+   "        C        ",
+   "                 ",
+   "                 "
+  ],
+  [
+   "                 ",
+   "                 ",
+   "        G        ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "  G           G  ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "        G        ",
+   "                 ",
+   "                 "
+  ],
+  [
+   "                 ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "                 ",
+   "                 "
+  ]
+ ],
+ "chests": [
+  {
+   "pos": [
+    2,
+    1,
+    14
+   ],
+   "loot": [
+    [
+     "hs:map_moon",
+     1
+    ],
+    [
+     "minecraft:golden_carrot",
+     2
+    ],
+    [
+     "minecraft:glowstone",
+     2
+    ]
+   ]
+  }
+ ],
+ "entities": []
+}

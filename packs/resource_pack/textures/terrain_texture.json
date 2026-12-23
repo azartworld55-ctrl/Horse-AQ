@@ -93,6 +93,21 @@
     },
     "hs_sunflower_crop_3": {
       "textures": "textures/blocks/hs_sunflower_crop_3"
+    },
+    "hs_altar_dawn": {
+      "textures": "textures/blocks/hs_altar_dawn"
+    },
+    "hs_altar_sky": {
+      "textures": "textures/blocks/hs_altar_sky"
+    },
+    "hs_altar_ash": {
+      "textures": "textures/blocks/hs_altar_ash"
+    },
+    "hs_altar_moon": {
+      "textures": "textures/blocks/hs_altar_moon"
+    },
+    "hs_altar_arena": {
+      "textures": "textures/blocks/hs_altar_arena"
     }
   }
 }

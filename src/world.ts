@@ -2,6 +2,7 @@ import { world, ItemStack, BlockPermutation } from "@minecraft/server";
 import * as S from "./state";
 import { addCommand } from "./ai";
 import { onBellRing } from "./behavior";
+import { onAltarInteract } from "./events";
 
 const CROPS: Record<string, { stages: number }> = {
   "hs:oat_crop": { stages: 4 },
@@ -207,6 +208,11 @@ export function onInteractBlock(ev: any): void {
     } catch {
       // ignore
     }
+    return;
+  }
+  // v2.0: altars of the story places start rituals and arena waves.
+  if (String(b.typeId).startsWith("hs:altar_")) {
+    onAltarInteract(p, b);
     return;
   }
   if (b.typeId !== "hs:hitching_post") return;

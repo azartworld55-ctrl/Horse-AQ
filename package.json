@@ -1,6 +1,6 @@
 {
   "name": "horse-aq",
-  "version": "1.9.1",
+  "version": "2.0.0",
   "private": true,
   "description": "Horse-AQ - horse mod for Minecraft Bedrock 26.x (Script API 2.x)",
   "type": "module",
@@ -19,7 +19,9 @@
     "icons:ui": "python3 tools/gen_ui_icons.py",
     "validate:mct": "npx -y @minecraft/creator-tools validate -i packs",
     "pack": "node tools/build.mjs && python3 tools/pack.py",
-    "ci": "npm run typecheck && npm run build && npm run validate && python3 tools/pack.py"
+    "ci": "npm run typecheck && npm run build && npm run validate && python3 tools/pack.py",
+    "structures": "python3 tools/gen_structures.py",
+    "assets": "python3 tools/gen_breeds.py && python3 tools/gen_structures.py && python3 tools/gen_ui_icons.py"
   },
   "dependencies": {
     "@minecraft/server": "2.0.0",

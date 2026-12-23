@@ -6,11 +6,11 @@
 - Никакого Java Edition (Forge, Fabric, NeoForge, Paper, Spigot, Java resource packs).
 
 ## Структура
-- `src/` — исходники Script API (точка входа `src/main.ts`); `behavior.ts` — поведение табуна (вожак, мать, страх, сон, погода, владелец, поиск корма и воды, кэш поиска блоков), `flight.ts` — полёт пегаса, `diag.ts` — журнал ошибок (`/scriptevent hs:diag`).
-- `packs/behavior_pack/` — BP: `manifest.json`, `entities/`, `items/`, `loot_tables/`, `scripts/main.js` (генерируется, не править вручную).
+- `src/` — исходники Script API (точка входа `src/main.ts`); `behavior.ts` — поведение табуна (вожак, мать, страх, сон, погода, владелец, поиск корма и воды, кэш поиска блоков), `flight.ts` — полёт пегаса, `events.ts` — события мира 2.0, постройки, ритуалы и старые карты, `diag.ts` — журнал ошибок (`/scriptevent hs:diag`).
+- `packs/behavior_pack/` — BP: `manifest.json`, `entities/`, `items/`, `blocks/`, `loot_tables/`, `structures/hs/` (.mcstructure), `features/`, `feature_rules/`, `scripts/main.js` (генерируется, не править вручную).
 - `packs/resource_pack/` — RP: `manifest.json`, `entity/`, `models/entity/`, `animations/`, `render_controllers/`, `textures/`, `sounds/`, `texts/`, `ui/`.
 - `models/` — `.bbmodel` / `.geo.json` для headless Blockbench MCP.
-- `tools/` — скрипты сборки и генерации (`build.mjs`, `validate.mjs`, `pack.py`, `gen_icons.py`, `gen_textures.py`, `convert_sounds.sh`).
+- `tools/` — скрипты сборки и генерации (`build.mjs`, `validate.mjs`, `pack.py`, `gen_icons.py`, `gen_textures.py`, `gen_structures.py`, `convert_sounds.sh`); `tools/blueprints/*.json` — послойные чертежи построек 2.0.
 - `docs/reference/` — эталонные файлы `horse*` из `Mojang/bedrock-samples`. **Не копировать их в `packs/`**, ассеты ванилы не распространяем.
 - `docs/TOOLS_RESEARCH.md` — обзор инструментов; `docs/TOOLS_EXTRA.md` — чем закрыты минусы (BDS-тесты, превью моделей, ИИ-черновики, звуки без ffmpeg).
 - `.bds/` — кэш Bedrock Dedicated Server (в git не попадает); `bds-runner.json` — версия BDS.
@@ -28,6 +28,7 @@
 - `python3 tools/gen_ui_icons.py` — свои иконки `ui_*.png` для названий ванильных предметов в меню (16×16, в `packs/resource_pack/textures/items/`).
 - `npm run check:ui` — проверка всех форм без Minecraft: заголовки, кнопки, body, пути иконок (файл существует в RP, точный регистр, валидный PNG); пишет превью `docs/ui_preview/index.html` и `out/ui_check.json`.
 - `npm run test:ui` — headless-тесты логики (`node --test`): меню, покупка лошади с поводка, продажа лошади с вещами в сумках и при полном инвентаре. Использует фейковые `@minecraft/server` и `@minecraft/server-ui` из `tools/ui_harness/`.
+- `python3 tools/gen_structures.py` — генерация 14 построек 2.0 по чертежам `tools/blueprints/*.json`: `.mcstructure` в `packs/behavior_pack/structures/hs/`, all-air шаблоны очистки событий, `features/`, `feature_rules/`, 5 блоков-алтарей, 8 старых карт, иконки и `src/structures_meta.json`. Запускать после `gen_breeds.py` (он очищает папки items/blocks/textures).
 - `npm run validate:mct` — `npx -y @minecraft/creator-tools validate -i packs` (без принятия EULA; корень репозитория не проверяем — там лежат `tools/`, `src/`, `.gitignore`, которые валидатор считает лишними файлами).
 - `npm run test:bds` — `tools/bds_smoke.sh`: настоящий BDS 1.26.x с пакетами, проверка content log на ошибки скриптов. **Требует твоего согласия с Minecraft EULA.**
 - `ui-check.yml` — CI: сборка, creator-tools validate, `check:ui`, `test:ui`, артефакты. `bds.yml` — только ручной запуск (`accept_eula = true`).
@@ -38,6 +39,7 @@
 ## Правила работы
 1. Все UUID в манифестах уникальны; новые UUID генерировать `python3 -c "import uuid; print(uuid.uuid4())"`.
 2. Менять версию мода в обоих `manifest.json` (`header.version`), иначе Minecraft не увидит обновление пакета.
+2а. Имена файлов `features/<name>.json` и `feature_rules/<name>_rule.json` должны совпадать с частью identifier после `hs:` (иначе BDS пишет `[FeatureRegistry] ... does not match filename`). `tools/gen_structures.py` уже делает это правильно; после правок построек запускай `python3 tools/gen_structures.py` после `python3 tools/gen_breeds.py`.
 3. Идентификаторы: `hs:<name>` (namespace `hs`, мод «Табуны и Сёдла», `herd_and_saddle`).
 4. JSON — без комментариев и Trailing comma. Для проверки запускать `npm run validate`.
 5. Не добавлять в пакеты файлы из `docs/reference/`.

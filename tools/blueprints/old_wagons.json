@@ -1,0 +1,150 @@
+{
+ "name": "old_wagons",
+ "title": "Поле Старых Повозок",
+ "size": [
+  19,
+  5,
+  15
+ ],
+ "palette": {
+  "A": "minecraft:coarse_dirt",
+  "B": "minecraft:grass_block",
+  "C": "minecraft:short_grass",
+  "D": "minecraft:spruce_planks",
+  "E": "minecraft:spruce_slab",
+  "F": "minecraft:dark_oak_fence",
+  "G": "minecraft:hay_block",
+  "H": "minecraft:oak_fence",
+  "I": "minecraft:chest",
+  "J": "minecraft:barrel",
+  "K": "minecraft:composter"
+ },
+ "layers": [
+  [
+   "ABBBBBBABBBBBBABBBB",
+   "BBBBBABBBBBBABBBBBB",
+   "BBBABBBBBBABBBBBBAB",
+   "BABBBBBBABBBBBBABBB",
+   "BBBBBBABBBBBBABBBBB",
+   "BBBBABBBBBBABBBBBBA",
+   "BBABBBBBBABBBBBBABB",
+   "ABBBBBBABBBBBBABBBB",
+   "BBBBBABBBBBBABBBBBB",
+   "BBBABBBBBBABBBBBBAB",
+   "BABBBBBBABBBBBBABBB",
+   "BBBBBBABBBBBBABBBBB",
+   "BBBBABBBBBBABBBBBBA",
+   "BBABBBBBBABBBBBBABB",
+   "ABBBBBBABBBBBBABBBB"
+  ],
+  [
+   "C        C        C",
+   "        C        C ",
+   "  DDDDDC      HHC  ",
+   "  DDDDD        C   ",
+   "  DDDDDGG     C K  ",
+   "  F C  GG    C     ",
+   "   C     I  C      ",
+   "  C        C       ",
+   " C        CDDDDD   ",
+   "C        C DDDDD  C",
+   "      GGC  DDDDD C ",
+   "       C   F    C  ",
+   "      C J      C   ",
+   "     C        C    ",
+   "    C        C     "
+  ],
+  [
+   "                   ",
+   "                   ",
+   "   EE         H    ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "            EE     ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   "
+  ],
+  [
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   "
+  ],
+  [
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   "
+  ]
+ ],
+ "chests": [
+  {
+   "pos": [
+    9,
+    1,
+    6
+   ],
+   "loot": [
+    [
+     "hs:map_mill",
+     1
+    ],
+    [
+     "hs:iron_horseshoe",
+     1
+    ],
+    [
+     "minecraft:iron_ingot",
+     4
+    ],
+    [
+     "hs:oat_sheaf",
+     3
+    ]
+   ]
+  }
+ ],
+ "entities": [
+  {
+   "id": "hs:plow",
+   "pos": [
+    14.5,
+    0.0,
+    11.5
+   ],
+   "rot": [
+    45.0,
+    0.0
+   ]
+  }
+ ]
+}

@@ -1,0 +1,342 @@
+{
+ "name": "royal_stable",
+ "title": "Королевская конюшня",
+ "size": [
+  25,
+  12,
+  17
+ ],
+ "palette": {
+  "A": "minecraft:stone_bricks",
+  "B": "minecraft:oak_planks",
+  "C": "minecraft:hay_block",
+  "D": "minecraft:spruce_planks",
+  "E": "minecraft:dark_oak_log",
+  "F": "minecraft:glass_pane",
+  "G": "minecraft:dark_oak_slab",
+  "H": "minecraft:spruce_slab",
+  "I": "minecraft:dark_oak_planks",
+  "J": "minecraft:oak_fence",
+  "K": "hs:stall",
+  "L": "minecraft:red_carpet",
+  "M": "hs:feed_trough",
+  "N": "hs:water_trough",
+  "O": "hs:salt_lick",
+  "P": "hs:saddle_rack",
+  "Q": "minecraft:cobblestone_wall",
+  "R": "minecraft:anvil",
+  "S": "minecraft:grindstone",
+  "T": "minecraft:campfire",
+  "U": "minecraft:barrel",
+  "V": "minecraft:chest",
+  "W": "minecraft:lantern"
+ },
+ "layers": [
+  [
+   "AAAAAAAAAAABBBAAAAAAAAAAA",
+   "AAAAAAAAAAABBBAAAAAAAAAAA",
+   "AAAAAAAAAAABBBAAAAAAAAAAA",
+   "AAAAAAAAAAABBBAAAAAAAAAAA",
+   "AAAAAAAAAAABBBAAAAAAAAAAA",
+   "AAAAAAAAAAABBBAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA"
+  ],
+  [
+   "                         ",
+   " AAAA                  E ",
+   " AAAA              Q     ",
+   " AAAA              Q RS  ",
+   " AAAA              Q     ",
+   "                     T   ",
+   "                   Q VU  ",
+   "                   Q     ",
+   " E                     E ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "   U  M   N              ",
+   "              O L P      ",
+   "    K   K   K   K        ",
+   " E          E          E ",
+   "                         "
+  ],
+  [
+   "                         ",
+   " CCCCDDDDDD   DDDDDDDDDE ",
+   " CCCC              Q   D ",
+   " CCCC              Q   D ",
+   " CCCC              Q   D ",
+   " D                     D ",
+   " D                 Q   D ",
+   " D                 Q   D ",
+   " E                     E ",
+   " D                     D ",
+   " D                     D ",
+   " D                     D ",
+   " D W                   D ",
+   " D                     D ",
+   " D                     D ",
+   " EDDDDDDDDDDEDDDDDDDDDDE ",
+   "                         "
+  ],
+  [
+   "                         ",
+   " CCCCDDDFDD   DDFDDDFDDE ",
+   " CCCC              Q   D ",
+   " CCCC              Q   D ",
+   " CCCC              Q   D ",
+   " F                     F ",
+   " D                 Q   D ",
+   " D                 Q   D ",
+   " E                     E ",
+   " D                     D ",
+   " D                     D ",
+   " F                     F ",
+   " D                     D ",
+   " D                     D ",
+   " D                     D ",
+   " EDDFDDDFDDDEDDDFDDDFDDE ",
+   "                         "
+  ],
+  [
+   "                         ",
+   " CCCCDDDFDDGGGDDFDDDFDDE ",
+   " CCCC              Q   D ",
+   " CCCC              Q   D ",
+   " CCCC              Q   D ",
+   " F                 Q   F ",
+   " D                 Q   D ",
+   " D                 Q   D ",
+   " E                     E ",
+   " D                     D ",
+   " D                     D ",
+   " F                     F ",
+   " D                     D ",
+   " D                     D ",
+   " D                     D ",
+   " EDDFDDDFDDDEDDDFDDDFDDE ",
+   "                         "
+  ],
+  [
+   "        HHHHHHHHH        ",
+   " CCCCDDDDDDDEDDDDDDDDDDE ",
+   " CCCCDDDDDDDDDDDDDDDDDDD ",
+   " CCCCDDDDDDDDDDDDDDDDDDD ",
+   " CCCC    DDDDDDDDDDDDDDD ",
+   " DDD     DDDDDDDDDDDDDDD ",
+   " DDD     DDDDDDDDDDDDDDD ",
+   " DDD     DDDDDDDDDDDDDDD ",
+   " EDD     DDDDDDDDDDDDDDE ",
+   " DDDDDDDDDDDDDDDDDDDDDDD ",
+   " DDDDDDDDDDDDDDDDDDDDDDD ",
+   " DDDDDDDDDDDDDDDDDDDDDDD ",
+   " DDDDDDDDDDDDDDDDDDDDDDD ",
+   " DDDDDDDDDDDDDDDDDDDDDDD ",
+   " DDDDDDDDDDDDDDDDDDDDDDD ",
+   " EDDDDDDDDDDEDDDDDDDDDDE ",
+   "                         "
+  ],
+  [
+   "        JJJJJJJJJ        ",
+   " CCCCDDDDDDDEDDDDDDDDDDE ",
+   " CCCC                  D ",
+   " CCCC                  D ",
+   " CCCC                  D ",
+   " D                     D ",
+   " D                     D ",
+   " D                     D ",
+   " E                     E ",
+   " D                     D ",
+   " D                     D ",
+   " D                     D ",
+   " D                  V  D ",
+   " D                     D ",
+   " D                     D ",
+   " EDDDDDDDDDDEDDDDDDDDDDE ",
+   "                         "
+  ],
+  [
+   "                         ",
+   " CCCCFDDDFDDEDDFDDDFDDDE ",
+   " CCCC                  D ",
+   " CCCC                  D ",
+   " CCCC                  D ",
+   " D                     D ",
+   " D                     D ",
+   " D                     D ",
+   " E                     E ",
+   " D                     D ",
+   " D                     D ",
+   " D                     D ",
+   " D                     D ",
+   " D                     D ",
+   " D                     D ",
+   " EDDDFDDDFDDEDDFDDDFDDDE ",
+   "                         "
+  ],
+  [
+   "                         ",
+   " CCCCFDDDFDDEDDFDDDFDDDE ",
+   " CCCC                  D ",
+   " CCCC                  D ",
+   " CCCC                  D ",
+   " D                     D ",
+   " D                     D ",
+   " D                     D ",
+   " E                     E ",
+   " D                     D ",
+   " D                     D ",
+   " D                     D ",
+   " D                     D ",
+   " D                     D ",
+   " D                     D ",
+   " EDDDFDDDFDDEDDFDDDFDDDE ",
+   "                         "
+  ],
+  [
+   "                         ",
+   " CCCCDDDDDDDEDDDDDDDDDDE ",
+   " CCCC                  D ",
+   " CCCC                  D ",
+   " CCCC                  D ",
+   " D                     D ",
+   " D                     D ",
+   " D                     D ",
+   " E                     E ",
+   " D                     D ",
+   " D                     D ",
+   " D                     D ",
+   " D                     D ",
+   " D                     D ",
+   " D                     D ",
+   " EDDDDDDDDDDEDDDDDDDDDDE ",
+   "                         "
+  ],
+  [
+   "GGGGGGGGGGGGGGGGGGGGGGGGG",
+   "GAAAAGGGGGGGGGGGGGGGGGGGG",
+   "GAAAAGGGGGGGGGGGGGGGGGGGG",
+   "GAAAAGGGGGGGGGGGGGGGGGGGG",
+   "GAAAAGGGGGGGGGGGGGGGGGGGG",
+   "GGGGGGGGGGGGGGGGGGGGGGGGG",
+   "GGGGGGGGGGGGGGGGGGGGGGGGG",
+   "GGGGGGGGGGGGGGGGGGGGGGGGG",
+   "GGGGGGGGGGGGGGGGGGGGGGGGG",
+   "GGGGGGGGGGGGGGGGGGGGGGGGG",
+   "GGGGGGGGGGGGGGGGGGGGGGGGG",
+   "GGGGGGGGGGGGGGGGGGGGGGGGG",
+   "GGGGGGGGGGGGGGGGGGGGGGGGG",
+   "GGGGGGGGGGGGGGGGGGGGGGGGG",
+   "GGGGGGGGGGGGGGGGGGGGGGGGG",
+   "GGGGGGGGGGGGGGGGGGGGGGGGG",
+   "GGGGGGGGGGGGGGGGGGGGGGGGG"
+  ],
+  [
+   "                         ",
+   " HHHH                    ",
+   " HHHHIIIIIIIIIIIIIIIIII  ",
+   " HHHHIIIIIIIIIIIIIIIIII  ",
+   " HHHHIIIIIIIIIIIIIIIIII  ",
+   "  IIIIIIIIIIIIIIIIIIIII  ",
+   "  IIIIGGGGGGGGGGGGGIIII  ",
+   "  IIIIGGGGGGGGGGGGGIIII  ",
+   "  IIIIGGGGGGGGGGGGGIIII  ",
+   "  IIIIGGGGGGGGGGGGGIIII  ",
+   "  IIIIGGGGGGGGGGGGGIIII  ",
+   "  IIIIIIIIIIIIIIIIIIIII  ",
+   "  IIIIIIIIIIIIIIIIIIIII  ",
+   "  IIIIIIIIIIIIIIIIIIIII  ",
+   "  IIIIIIIIIIIIIIIIIIIII  ",
+   "                         ",
+   "                         "
+  ]
+ ],
+ "chests": [
+  {
+   "pos": [
+    21,
+    1,
+    6
+   ],
+   "loot": [
+    [
+     "hs:map_royal_stable",
+     1
+    ],
+    [
+     "minecraft:emerald",
+     6
+    ],
+    [
+     "hs:veltrap_red",
+     1
+    ],
+    [
+     "hs:iron_horseshoe",
+     2
+    ],
+    [
+     "hs:sugar_cube",
+     3
+    ]
+   ]
+  },
+  {
+   "pos": [
+    20,
+    6,
+    12
+   ],
+   "loot": [
+    [
+     "minecraft:golden_apple",
+     2
+    ],
+    [
+     "hs:oat_mash",
+     3
+    ],
+    [
+     "hs:map_mill",
+     1
+    ]
+   ]
+  }
+ ],
+ "entities": [
+  {
+   "id": "hs:andalusian",
+   "pos": [
+    16.5,
+    1.0,
+    14.5
+   ],
+   "rot": [
+    180.0,
+    0.0
+   ]
+  },
+  {
+   "id": "hs:farrier",
+   "pos": [
+    21.5,
+    1.0,
+    4.5
+   ],
+   "rot": [
+    0.0,
+    0.0
+   ]
+  }
+ ]
+}

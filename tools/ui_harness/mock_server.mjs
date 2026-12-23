@@ -14,7 +14,15 @@ export const __mock = {
   intervals: new Map(),
   nextId: 1,
   day: 3,
+  time: 6000,
+  moonPhase: -1,
+  worldProps: new Map(),
+  structures: [],
   reset() {
+    this.structures.length = 0;
+    this.worldProps.clear();
+    this.time = 6000;
+    this.moonPhase = -1;
     this.players.length = 0;
     this.entities.length = 0;
     this.drops.length = 0;
@@ -144,6 +152,8 @@ class MockDimension {
     const solid = loc.y <= this.groundY;
     return { typeId: solid ? "minecraft:stone" : "minecraft:air", isSolid: solid, isAir: !solid, isLiquid: false, location: loc };
   }
+  setBlockType() {}
+  setBlockPermutation() {}
   spawnEntity(typeId, loc) {
     const e = makeEntity({ typeId, dimension: this, location: loc });
     return e;
@@ -197,7 +207,16 @@ export function makeEntity(opts = {}) {
       if (name === "minecraft:is_tamed") return data.tamedComponent || props.get("hs:tamed") === true ? {} : undefined;
       if (name === "minecraft:is_baby") return undefined;
       if (name === "minecraft:riding") return undefined;
-      if (name === "minecraft:rideable") return { getRiders: () => [] };
+      if (name === "minecraft:rideable") {
+        return {
+          getRiders: () => data.riders ?? [],
+          addRider: (r) => {
+            data.riders = data.riders ?? [];
+            data.riders.push(r);
+            return true;
+          },
+        };
+      }
       return undefined;
     },
     getDynamicProperty(key) {
@@ -223,6 +242,7 @@ export function makeEntity(opts = {}) {
       if (name === "hs:on_tame") data.tamedComponent = true;
     },
     applyImpulse() {},
+    setRotation() {},
     playSound(id) {
       __mock.sounds.push({ id, entity: id });
     },
@@ -270,6 +290,9 @@ export function makePlayer(opts = {}) {
   };
   p.playSound = (id) => {
     __mock.sounds.push({ id, player: p.name });
+  };
+  p.sendMessage = (msg) => {
+    __mock.messages.push(String(msg));
   };
   p.addExperience = () => {};
   delete p._props;
@@ -319,11 +342,21 @@ export const world = {
     return new MockDimension(id ?? `dim${dimensionSeq++}`);
   },
   getDay: () => __mock.day,
+  getTimeOfDay: () => __mock.time,
+  getMoonPhase: () => __mock.moonPhase,
   sendMessage: (msg) => {
     __mock.messages.push(String(msg));
   },
-  getDynamicProperty: () => undefined,
-  setDynamicProperty: () => {},
+  getDynamicProperty: (key) => __mock.worldProps.get(key),
+  setDynamicProperty: (key, value) => {
+    if (value === undefined) __mock.worldProps.delete(key);
+    else __mock.worldProps.set(key, value);
+  },
+  structureManager: {
+    place(id, dim, loc) {
+      __mock.structures.push({ id, dim: dim?.id, loc: { ...loc } });
+    },
+  },
 };
 
 export const system = {

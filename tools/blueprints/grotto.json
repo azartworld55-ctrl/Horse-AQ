@@ -1,0 +1,195 @@
+{
+ "name": "grotto",
+ "title": "Подземный Грот-Приют",
+ "size": [
+  15,
+  8,
+  15
+ ],
+ "palette": {
+  "A": "minecraft:mossy_cobblestone",
+  "B": "minecraft:moss_block",
+  "C": "minecraft:water",
+  "D": "minecraft:cobblestone",
+  "E": "minecraft:azalea_leaves_flowered",
+  "F": "minecraft:spruce_log",
+  "G": "minecraft:chest",
+  "H": "minecraft:glow_lichen",
+  "I": "minecraft:campfire",
+  "J": "minecraft:oak_log",
+  "K": "minecraft:oak_slab",
+  "L": "minecraft:barrel",
+  "M": "minecraft:glowstone",
+  "N": "minecraft:cave_vines"
+ },
+ "layers": [
+  [
+   "ABBBBBBBBBBBBBA",
+   "BBBBBBBCBBBBBBB",
+   "BBBBBCCCCCBBBBB",
+   "BBBBBCCCCCBBBBB",
+   "BBBBBCCCCCBBBBB",
+   "BBBBBCCCCCBBBBB",
+   "BBBBBBBBBBBBBBB",
+   "BBBBBBBBBBBBBBB",
+   "BBBBBBBBBBBBBBB",
+   "BBBBBBBBBBBBBBB",
+   "BBBBBBBBBBBBBBB",
+   "BBBBBBBBBBBBBBB",
+   "BBBBBBBBBBBBBBB",
+   "BBBBBBBBBBBBBBB",
+   "ABBBBBBBBBBBBBA"
+  ],
+  [
+   "D ABD DBA DAD A",
+   "BBB    C    BB ",
+   "ABB    C    BBD",
+   "   E       E  A",
+   "D             D",
+   "A              ",
+   "D           M A",
+   "              B",
+   "A             D",
+   "B         K    ",
+   "D        JIJ  D",
+   "   E       G  B",
+   "DBBL        BBA",
+   "BBB         BB ",
+   "ABD DBA DAD ABD"
+  ],
+  [
+   "DA BAB ADB BDA ",
+   "ABB    C    BBB",
+   " BB    C    BBA",
+   "B  F       F  B",
+   "A              ",
+   "B             A",
+   "              D",
+   "A H         H B",
+   "D              ",
+   "B             B",
+   "              D",
+   "B  F       F  A",
+   "DBB         BB ",
+   "ABB         BBB",
+   " BAB ADB BDA BA"
+  ],
+  [
+   "ABD DBA DAD ABD",
+   " BB    C    BBA",
+   "DBB    C    BBD",
+   "A              ",
+   "D             A",
+   "              B",
+   "A             D",
+   "B   N     N    ",
+   "D             D",
+   "              B",
+   "D             A",
+   "B              ",
+   "ABB         BBD",
+   " BB         BBA",
+   "D DBA DAD ABD D"
+  ],
+  [
+   " BAB ADB BDA BA",
+   "B      C      B",
+   "A      C       ",
+   "B             A",
+   "              D",
+   "A             B",
+   "D              ",
+   "B             B",
+   "              D",
+   "B             A",
+   "D              ",
+   "A             B",
+   "              A",
+   "B             B",
+   "AB ADB BDA BAB "
+  ],
+  [
+   "D DBA DAD ABD D",
+   "A      C       ",
+   "D      C      A",
+   "              B",
+   "A             D",
+   "B              ",
+   "D             D",
+   "              B",
+   "D             A",
+   "B              ",
+   "A             D",
+   "              A",
+   "D             D",
+   "A              ",
+   "DBA DAD ABD DBA"
+  ],
+  [
+   "AB ADB BDA BAB ",
+   "B      C      A",
+   "       C      D",
+   "A             B",
+   "D              ",
+   "B             B",
+   "              D",
+   "B             A",
+   "D              ",
+   "A             B",
+   "              A",
+   "B             B",
+   "A              ",
+   "B             A",
+   " ADB BDA BAB AD"
+  ],
+  [
+   "A             A",
+   "  BBBB CBBB BB ",
+   " B BBBBCBBBB B ",
+   " BB BBBB BBBB  ",
+   " BBB BBBB BBBB ",
+   " BBBB BBBB BBB ",
+   "  BBBB BBBB BB ",
+   " B BBBB BBBB B ",
+   " BB BBBB BBBB  ",
+   " BBB BBBB BBBB ",
+   " BBBB BBBB BBB ",
+   "  BBBB BBBB BB ",
+   " B BBBB BBBB B ",
+   " BB BBBB BBBB  ",
+   "A             A"
+  ]
+ ],
+ "chests": [
+  {
+   "pos": [
+    11,
+    1,
+    11
+   ],
+   "loot": [
+    [
+     "minecraft:bread",
+     3
+    ],
+    [
+     "minecraft:golden_apple",
+     1
+    ],
+    [
+     "hs:herb_bundle",
+     2
+    ],
+    [
+     "hs:name_book",
+     1
+    ],
+    [
+     "minecraft:torch",
+     6
+    ]
+   ]
+  }
+ ],
+ "entities": []
+}

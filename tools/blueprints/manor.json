@@ -1,0 +1,303 @@
+{
+ "name": "manor",
+ "title": "Поместье",
+ "size": [
+  21,
+  11,
+  17
+ ],
+ "palette": {
+  "A": "minecraft:grass_block",
+  "B": "minecraft:oak_fence",
+  "C": "minecraft:stone_bricks",
+  "D": "minecraft:oak_planks",
+  "E": "minecraft:spruce_planks",
+  "F": "minecraft:spruce_log",
+  "G": "minecraft:glass_pane",
+  "H": "minecraft:spruce_slab",
+  "I": "minecraft:dark_oak_slab",
+  "J": "minecraft:cobblestone",
+  "K": "minecraft:chest",
+  "L": "minecraft:barrel",
+  "M": "minecraft:campfire",
+  "N": "minecraft:poppy",
+  "O": "minecraft:dandelion",
+  "P": "hs:hitching_post",
+  "Q": "minecraft:pink_tulip",
+  "R": "minecraft:oxeye_daisy",
+  "S": "minecraft:azure_bluet",
+  "T": "hs:saddle_rack",
+  "U": "hs:stall",
+  "V": "hs:water_trough",
+  "W": "hs:feed_trough"
+ },
+ "layers": [
+  [
+   "AAAADDDAADDDAAAAAAAAA",
+   "AAAADDDAADDDAAAAAAAAA",
+   "AAACCCCCCDDDCCCCCCAAA",
+   "AAACCCCCCCCCCCCCCCAAA",
+   "AAACCCCCCCCCCCCCCCAAA",
+   "AAACCCCCCCCCCCCCCCAAA",
+   "AAACCCCCCCCCCCCCCCAAA",
+   "AAACCCCCCCCCCCCCCCEEE",
+   "BBBCCCCCCCCCCCCCCCEEE",
+   "BBBCCCCCCCCCCCCCCCEEE",
+   "BBBCCCCCCCCCCCCCCCEEE",
+   "BBBCCCCCCCCCCCCCCCEEE",
+   "BBBCCCCCCCCCCCCCCCEEE",
+   "AAACCCCCCCCCCCCCCCEEE",
+   "AAACCCCCCCCCCCCCCCEEE",
+   "AAAAAAAAAAAAAAAAAAEEE",
+   "AAAAAAAAAAAAAAAAAAAAA"
+  ],
+  [
+   "     Q         O     ",
+   "       R     S       ",
+   "   F             F   ",
+   "                     ",
+   "  N   L       L      ",
+   "                     ",
+   "                     ",
+   " O                B B",
+   "                     ",
+   "                  BVB",
+   "  P                  ",
+   "                  BWB",
+   "     K               ",
+   "         M        BUB",
+   "   F      F      F   ",
+   "                  T B",
+   "                     "
+  ],
+  [
+   "                     ",
+   "                     ",
+   "   FCCCCC   CCCCCF   ",
+   "   C             C   ",
+   "   C             C   ",
+   "   C             C   ",
+   "   C             C   ",
+   "   C             CB B",
+   "   C             C   ",
+   "   C             CB B",
+   "   C             C   ",
+   "   C             CB B",
+   "   C             C   ",
+   "   C             CB B",
+   "   FCCCCCCFCCCCCCF   ",
+   "                  B B",
+   "                     "
+  ],
+  [
+   "                     ",
+   "                     ",
+   "   FCGCGC   CGCGCF   ",
+   "   C             C   ",
+   "   C             C   ",
+   "   G             G   ",
+   "   C             C   ",
+   "   C             CB B",
+   "   C             C   ",
+   "   G             GB B",
+   "   C             C   ",
+   "   C             CB B",
+   "   G             G   ",
+   "   C             CB B",
+   "   FCGCGCCFCCGCGCF   ",
+   "                  B B",
+   "                     "
+  ],
+  [
+   "                     ",
+   "                     ",
+   "   FCGCGCHHHCGCGCF   ",
+   "   C             C   ",
+   "   C             C   ",
+   "   G             G   ",
+   "   C             C   ",
+   "   C             CB B",
+   "   C             C   ",
+   "   G             GB B",
+   "   C             C   ",
+   "   C             CB B",
+   "   G             G   ",
+   "   C             CB B",
+   "   FCGCGCCFCCGCGCF   ",
+   "                  B B",
+   "                     "
+  ],
+  [
+   "                     ",
+   "                     ",
+   "   FCCCCCCFCCCCCCF   ",
+   "   CEEEEEEEEEEEEEC   ",
+   "   CEEEEEEEEEEEEEC   ",
+   "   CEEEEEEEEEEEEEC   ",
+   "   CEE   EEEEEEEEC   ",
+   "   CEE   EEEEEEEECIII",
+   "   CEE   EEEEEEEECIII",
+   "   CEEEEEEEEEEEEECIII",
+   "   CEEEEEEEEEEEEECIII",
+   "   CEEEEEEEEEEEEECIII",
+   "   CEEEEEEEEEEEEECIII",
+   "   CEEEEEEEEEEEEECIII",
+   "   FCCCCCCFCCCCCCFIII",
+   "                  III",
+   "                     "
+  ],
+  [
+   "                     ",
+   "                     ",
+   "   FEEEEEEFEEEEEEF   ",
+   "   E             E   ",
+   "   E             E   ",
+   "   E             E   ",
+   "   E             E   ",
+   "   E             E   ",
+   "   E             E   ",
+   "   E             E   ",
+   "   E             E   ",
+   "   E             E   ",
+   "   E           K E   ",
+   "   E             E   ",
+   "   FEEEEEEFEEEEEEF   ",
+   "                     ",
+   "                     "
+  ],
+  [
+   "                     ",
+   "                     ",
+   "   FEGEEEEFEEEEGEF   ",
+   "   E             E   ",
+   "   E             E   ",
+   "   E             E   ",
+   "   E             E   ",
+   "   E             E   ",
+   "   E             E   ",
+   "   E             E   ",
+   "   E             E   ",
+   "   E             E   ",
+   "   E             E   ",
+   "   E             E   ",
+   "   FEGEEEEFEEEEGEF   ",
+   "                     ",
+   "                     "
+  ],
+  [
+   "                     ",
+   "                     ",
+   "   F G    F    G F   ",
+   "                     ",
+   "                     ",
+   "                     ",
+   "                     ",
+   "                     ",
+   "                     ",
+   "                     ",
+   "                     ",
+   "               J     ",
+   "                     ",
+   "                     ",
+   "   F G    F    G F   ",
+   "                     ",
+   "                     "
+  ],
+  [
+   "                     ",
+   "  IIIIIIIIIIIIIIIII  ",
+   "  IIIIIIIIIIIIIIIII  ",
+   "  IIIIIIIIIIIIIIIII  ",
+   "  IIIIIIIIIIIIIIIII  ",
+   "  IIIIIIIIIIIIIIIII  ",
+   "  IIIIIIIIIIIIIIIII  ",
+   "  IIIIIIIIIIIIIIIII  ",
+   "  IIIIIIIIIIIIIIIII  ",
+   "  IIIIIIIIIIIIIIIII  ",
+   "  IIIIIIIIIIIIIIIII  ",
+   "  IIIIIIIIIIIIIJIII  ",
+   "  IIIIIIIIIIIIIIIII  ",
+   "  IIIIIIIIIIIIIIIII  ",
+   "  IIIIIIIIIIIIIIIII  ",
+   "  IIIIIIIIIIIIIIIII  ",
+   "                     "
+  ],
+  [
+   "                     ",
+   "                     ",
+   "                     ",
+   "    EEEEEEEEEEEEE    ",
+   "    EEEEEEEEEEEEE    ",
+   "    EEEEEEEEEEEEE    ",
+   "    EEEEEEEEEEEEE    ",
+   "    EEEEEEEEEEEEE    ",
+   "    EEEEEEEEEEEEE    ",
+   "    EEEEEEEEEEEEE    ",
+   "    EEEEEEEEEEEEE    ",
+   "    EEEEEEEEEEEJE    ",
+   "    EEEEEEEEEEEEE    ",
+   "    EEEEEEEEEEEEE    ",
+   "                     ",
+   "                     ",
+   "                     "
+  ]
+ ],
+ "chests": [
+  {
+   "pos": [
+    5,
+    1,
+    12
+   ],
+   "loot": [
+    [
+     "hs:map_royal_stable",
+     1
+    ],
+    [
+     "minecraft:golden_apple",
+     2
+    ],
+    [
+     "hs:oat_mash",
+     2
+    ]
+   ]
+  },
+  {
+   "pos": [
+    15,
+    6,
+    12
+   ],
+   "loot": [
+    [
+     "minecraft:emerald",
+     5
+    ],
+    [
+     "hs:veltrap_green",
+     1
+    ],
+    [
+     "hs:contract_book",
+     1
+    ]
+   ]
+  }
+ ],
+ "entities": [
+  {
+   "id": "hs:friesian",
+   "pos": [
+    19.5,
+    1.0,
+    13.5
+   ],
+   "rot": [
+    180.0,
+    0.0
+   ]
+  }
+ ]
+}

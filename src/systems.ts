@@ -3,6 +3,7 @@ import { BREEDS, MYTHICAL_BREEDS, breedOfEntity } from "./breeds";
 import * as S from "./state";
 import { questEvent, tickQuests } from "./quests";
 import { tickStructures } from "./structures";
+import { tickEvents } from "./events";
 import { tickCrops } from "./world";
 import { syncHorseVisuals } from "./extras";
 import { recordRide, recordTamedBreed } from "./achievements";
@@ -962,6 +963,9 @@ export function startSystems(): void {
   system.runInterval(() => safeTick("tickCrops", tickCrops), 100);
 
   system.runInterval(() => safeTick("tickStructures", tickStructures), 200);
+
+  // v2.0: living world events (Black Herd raid, great herd, fair, full moon, wagon train, thieves camp).
+  system.runInterval(() => safeTick("tickEvents", tickEvents), 40);
 }
 
 export function showBondChange(p: any, h: any, oldLevel: number): void {

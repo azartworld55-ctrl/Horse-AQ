@@ -1,0 +1,137 @@
+{
+ "name": "wagon_train",
+ "title": "Обоз Коновода",
+ "size": [
+  19,
+  5,
+  11
+ ],
+ "palette": {
+  "A": "minecraft:grass_block",
+  "B": "minecraft:coarse_dirt",
+  "C": "minecraft:spruce_planks",
+  "D": "minecraft:dark_oak_fence",
+  "E": "minecraft:white_wool",
+  "F": "minecraft:oak_fence",
+  "G": "minecraft:chest",
+  "H": "minecraft:campfire",
+  "I": "minecraft:barrel",
+  "J": "minecraft:hay_block"
+ },
+ "layers": [
+  [
+   "AAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAA",
+   "BBBBBBBBBBBBBBBBBBB",
+   "BBBBBBBBBBBBBBBBBBB",
+   "BBBBBBBBBBBBBBBBBBB",
+   "AAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAA",
+   "AAAAAAAAAAAAAAAAAAA"
+  ],
+  [
+   "                   ",
+   "                   ",
+   "  D   D F  D   D   ",
+   "  CCCCC    CCCCC   ",
+   "  CCCCC    CCCCC   ",
+   "  CCCCC H  CCCCC   ",
+   "  D   D    D   D   ",
+   "                   ",
+   " J       I       J ",
+   "                   ",
+   "                   "
+  ],
+  [
+   "                   ",
+   "                   ",
+   "                   ",
+   "  F G F            ",
+   "             G     ",
+   "  F   F            ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   "
+  ],
+  [
+   "                   ",
+   "                   ",
+   "                   ",
+   "  EEEEE            ",
+   "  EEEEE            ",
+   "  EEEEE            ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   "
+  ],
+  [
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   ",
+   "                   "
+  ]
+ ],
+ "chests": [
+  {
+   "pos": [
+    4,
+    2,
+    3
+   ],
+   "loot": [
+    [
+     "hs:map_caravanserai",
+     1
+    ],
+    [
+     "minecraft:emerald",
+     4
+    ],
+    [
+     "hs:sugar_cube",
+     3
+    ],
+    [
+     "hs:oats",
+     8
+    ]
+   ]
+  },
+  {
+   "pos": [
+    13,
+    2,
+    4
+   ],
+   "loot": [
+    [
+     "hs:map_royal_stable",
+     1
+    ],
+    [
+     "hs:oat_mash",
+     2
+    ],
+    [
+     "hs:iron_horseshoe",
+     1
+    ]
+   ]
+  }
+ ],
+ "entities": []
+}

@@ -269,6 +269,9 @@ async function collectForms(H) {
     capture("Свиток лошадей: Мои");
     await click("Все рядом");
     capture("Свиток лошадей: Все рядом");
+    await click("Карты");
+    capture("Свиток лошадей: Карты");
+    await click("Все рядом");
     await click("🐴 Ветер");
     capture("Карточка лошади");
     await click("Открыть паспорт");

@@ -9,6 +9,7 @@ import { grant, recordTamedBreed } from "./achievements";
 import { logError } from "./diag";
 import { cureCold, isCold } from "./behavior";
 import * as AI from "./ai";
+import { useOldMap } from "./events";
 
 const BREEDING_FOODS = new Set(["hs:oat_mash", "minecraft:golden_carrot", "hs:sugar_cube", "hs:sweet_carrot", "hs:grain_mix"]);
 
@@ -434,6 +435,10 @@ export function onItemUse(ev: any): void {
     }
     if (id === "hs:horse_scroll") {
       system.run(() => showScroll(player));
+      return;
+    }
+    if (id.startsWith("hs:map_")) {
+      if (useOldMap(player, id)) system.run(() => showScroll(player, "maps"));
       return;
     }
     if (id === "hs:contract_book") {

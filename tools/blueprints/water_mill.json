@@ -1,0 +1,265 @@
+{
+ "name": "water_mill",
+ "title": "Водяная мельница и овсяная ферма",
+ "size": [
+  25,
+  8,
+  17
+ ],
+ "palette": {
+  "A": "minecraft:grass_block",
+  "B": "minecraft:cobblestone",
+  "C": "minecraft:coarse_dirt",
+  "D": "minecraft:farmland",
+  "E": "minecraft:oak_planks",
+  "F": "minecraft:oak_log",
+  "G": "minecraft:glass_pane",
+  "H": "minecraft:spruce_slab",
+  "I": "minecraft:spruce_planks",
+  "J": "minecraft:barrel",
+  "K": "minecraft:chest",
+  "L": "minecraft:grindstone",
+  "M": "minecraft:water",
+  "N": "minecraft:oak_fence",
+  "O": "hs:oat_crop",
+  "P": "hs:paddock_gate",
+  "Q": "minecraft:dark_oak_slab",
+  "R": "minecraft:hay_block"
+ },
+ "layers": [
+  [
+   "AAAAAAAAAAAAAAAAAAAAAAAAA",
+   "ABBBBBBBBBAAAAAAAAAAAAAAA",
+   "ABBBBBBBBBAADDDDDDDDDDDDA",
+   "ABBBBBBBBBAADDDDDDDDDDDDA",
+   "ABBBBBBBBBAADDDDDDDDDDDDA",
+   "ABBBBBBBBBAADDDDDDDDDDDDA",
+   "ABBBBBBBBBAADDDDDDDDDDDDA",
+   "ABBBBBBBBBAADDDDDDDDDDDDA",
+   "ABBBBBBBBBAADDDDDDDDDDDDA",
+   "ABBBBBBBBBAADDDDDDDDDDDDA",
+   "ACCCCCCCCCCADDDDDDDDDDDDA",
+   "ACCCCCCCCCCADDDDDDDDDDDDA",
+   "AAAAAAAAAAAADDDDDDDDDDDDA",
+   "AAAAAAAAAAAAAAEEEEEEEEEEA",
+   "AAAAAAAAAAAAAAEEEEEEEEEEA",
+   "AAAAAAAAAAAAAAEEEEEEEEEEA",
+   "AAAAAAAAAAAAAAAAAAAAAAAAA"
+  ],
+  [
+   "                         ",
+   " F       F NNNNNNNNNNNNNN",
+   "           NO O O O O O  ",
+   "       L   N O O O O O O ",
+   "           NO O O O O O  ",
+   "    J      N O O O O O O ",
+   "           NO O O O O O  ",
+   "      K    P O O O O O O ",
+   "           PO O O O O O  ",
+   " F       F N O O O O O O ",
+   "           NO O O O O O  ",
+   "           N O O O O O O ",
+   "           NO O O O O O  ",
+   "           NNNNNNN  NNNNN",
+   "               RR     J  ",
+   "                     K   ",
+   "                         "
+  ],
+  [
+   "                         ",
+   " FEE   EEF               ",
+   " E       E               ",
+   " E       E               ",
+   " E       E               ",
+   " E       EEM             ",
+   " E       E               ",
+   " E       E               ",
+   " E       E               ",
+   " FEEEEEEEF               ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "              EEEE  EEEE ",
+   "              E        E ",
+   "              EEEEEEEEEE ",
+   "                         "
+  ],
+  [
+   "                         ",
+   " FEE   EEF               ",
+   " E       E               ",
+   " E       E               ",
+   " E       E               ",
+   " E       E M             ",
+   " E       E               ",
+   " E       E               ",
+   " E       E               ",
+   " FGEEEEEGF               ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "              EEEEEEEEEE ",
+   "              E        E ",
+   "              EEEEEEEEEE ",
+   "                         "
+  ],
+  [
+   "                         ",
+   " FEEEEEEEF               ",
+   " E       E               ",
+   " E       E               ",
+   " E       E               ",
+   " E      EEFME            ",
+   " E       E               ",
+   " E       E               ",
+   " E       E               ",
+   " FEEEEEEEF               ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         "
+  ],
+  [
+   "                         ",
+   " F       F               ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "         E M             ",
+   "                         ",
+   "                         ",
+   "                         ",
+   " F       F               ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "              QQQQQQQQQQ ",
+   "              QQQQQQQQQQ ",
+   "              QQQQQQQQQQ ",
+   "                         "
+  ],
+  [
+   "HHHHHHHHHHH              ",
+   "HHHHHHHHHHH              ",
+   "HHHHHHHHHHH              ",
+   "HHHHHHHHHHH              ",
+   "HHHHHHHHHHH              ",
+   "HHHHHHHHHHEM             ",
+   "HHHHHHHHHHH              ",
+   "HHHHHHHHHHH              ",
+   "HHHHHHHHHHH              ",
+   "HHHHHHHHHHH              ",
+   "HHHHHHHHHHH              ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         "
+  ],
+  [
+   "                         ",
+   "                         ",
+   "  IIIIIII                ",
+   "  IIIIIII                ",
+   "  IIIIIII                ",
+   "  IIIIIII                ",
+   "  IIIIIII                ",
+   "  IIIIIII                ",
+   "  IIIIIII                ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         ",
+   "                         "
+  ]
+ ],
+ "chests": [
+  {
+   "pos": [
+    6,
+    1,
+    7
+   ],
+   "loot": [
+    [
+     "hs:oat_seeds",
+     8
+    ],
+    [
+     "hs:oats",
+     12
+    ],
+    [
+     "hs:map_mill",
+     1
+    ]
+   ]
+  },
+  {
+   "pos": [
+    21,
+    1,
+    15
+   ],
+   "loot": [
+    [
+     "hs:oat_sheaf",
+     4
+    ],
+    [
+     "hs:sugar_cube",
+     2
+    ],
+    [
+     "hs:saddle_pack",
+     1
+    ]
+   ]
+  }
+ ],
+ "entities": [
+  {
+   "id": "hs:plow",
+   "pos": [
+    17.5,
+    0.0,
+    5.5
+   ],
+   "rot": [
+    90.0,
+    0.0
+   ]
+  },
+  {
+   "id": "hs:shire",
+   "pos": [
+    15.5,
+    0.0,
+    5.5
+   ],
+   "rot": [
+    90.0,
+    0.0
+   ]
+  },
+  {
+   "id": "hs:clydesdale",
+   "pos": [
+    19.5,
+    0.0,
+    5.5
+   ],
+   "rot": [
+    90.0,
+    0.0
+   ]
+  }
+ ]
+}

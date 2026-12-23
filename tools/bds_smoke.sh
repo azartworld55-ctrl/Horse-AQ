@@ -69,7 +69,7 @@ fi
 
 # Script errors in the content log / server output. "No tests found" and the
 # gametest command itself are expected when the pack has no GameTests.
-ERR_LINES="$(grep -n -E "\[ERROR\]|Error in script|Script error|Failed to execute|TypeError:|ReferenceError:|SyntaxError:" "$LOG" | grep -v -E "No tests found|gametest" | head -20 || true)"
+ERR_LINES="$(grep -n -E "\[ERROR\]| ERROR\]|Error in script|Script error|Failed to execute|TypeError:|ReferenceError:|SyntaxError:" "$LOG" | grep -v -E "No tests found|gametest" | head -20 || true)"
 if [ -n "$ERR_LINES" ]; then
   echo "[bds] FAIL: script/server errors found:"
   echo "$ERR_LINES"

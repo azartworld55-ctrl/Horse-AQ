@@ -390,6 +390,18 @@ export function getBondDef(e: Entity): Breed | undefined {
   return breedOfEntity(e.typeId) ?? (e.typeId === "minecraft:horse" ? getBreed("arabian") : undefined);
 }
 
+// v2.0: full moon night calms shy horses and wakes the Moon Circle.
+export function isFullMoonNight(): boolean {
+  try {
+    const phase = (world as any).getMoonPhase ? world.getMoonPhase() : -1;
+    if (phase !== 0) return false;
+    const t = (world as any).getTimeOfDay ? world.getTimeOfDay() : 0;
+    return t > 13000 && t < 23000;
+  } catch {
+    return false;
+  }
+}
+
 export function speedHorizontal(e: Entity): number {
   try {
     const v = e.getVelocity();
