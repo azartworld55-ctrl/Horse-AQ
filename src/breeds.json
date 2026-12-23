@@ -144,7 +144,7 @@
     },
     {
       "id": "haflinger",
-      "name": { "ru": "Хайфлингер", "en": "Haflinger" },
+      "name": { "ru": "Хафлингер", "en": "Haflinger" },
       "health": [26, 30],
       "speed": [0.18, 0.22],
       "jump": [0.6, 0.75],

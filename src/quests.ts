@@ -1,8 +1,8 @@
-import { world, system, ItemStack } from "@minecraft/server";
-import { ActionFormData } from "@minecraft/server-ui";
+import { world } from "@minecraft/server";
 import * as S from "./state";
 import { BREEDS, getBreed } from "./breeds";
 import { grant } from "./achievements";
+import { backEntry, buildForm, button, countItem, giveItem, iconOf, itemRu, takeItem } from "./ui_kit";
 
 export interface ActiveQuest {
   id: string;
@@ -179,50 +179,15 @@ function saveQuest(player: any, q: ActiveQuest | undefined): void {
 }
 
 function qCount(player: any, typeId: string): number {
-  try {
-    const c = player.getComponent("minecraft:inventory")?.container;
-    if (!c) return 0;
-    let n = 0;
-    for (let i = 0; i < c.size; i++) {
-      const it = c.getItem(i);
-      if (it && it.typeId === typeId) n += it.amount;
-    }
-    return n;
-  } catch {
-    return 0;
-  }
+  return countItem(player, typeId);
 }
 
 function qTake(player: any, typeId: string, count: number): boolean {
-  if (qCount(player, typeId) < count) return false;
-  try {
-    const c = player.getComponent("minecraft:inventory")?.container;
-    if (!c) return false;
-    let left = count;
-    for (let i = 0; i < c.size && left > 0; i++) {
-      const it = c.getItem(i);
-      if (!it || it.typeId !== typeId) continue;
-      const take = Math.min(left, it.amount);
-      if (it.amount > take) {
-        it.amount -= take;
-        c.setItem(i, it);
-      } else {
-        c.setItem(i, undefined);
-      }
-      left -= take;
-    }
-    return left === 0;
-  } catch {
-    return false;
-  }
+  return takeItem(player, typeId, count);
 }
 
 function qGive(player: any, typeId: string, count: number): void {
-  try {
-    player.getComponent("minecraft:inventory")?.container?.addItem(new ItemStack(typeId, count));
-  } catch {
-    // ignore
-  }
+  giveItem(player, typeId, count);
 }
 
 function progressOf(player: any, q: ActiveQuest): number {
@@ -443,51 +408,58 @@ export function turnInQuest(player: any): boolean {
   return true;
 }
 
-export function openQuestMenu(player: any): void {
+export function openQuestMenu(player: any, back?: () => void): void {
+  const again = () => openQuestMenu(player, back);
   const q = getQuest(player);
-  const form = new ActionFormData().title("📜 Контракты конюшни");
+  const entries: any[] = [];
+  const tail = () => (back ? backEntry(back) : button("✖ Закрыть", () => undefined));
   if (q) {
     const d = defOf(q.id);
     if (d) {
       const done = isDone(player, q);
       const prog = progressOf(player, q);
-      form
-        .body(
-          `§l${d.title(q)}\n§r§7${d.desc(q)}\n\n§7Прогресс: ${done ? "§aвыполнено" : `§e${Math.floor(prog)}/${d.need}`}\n§7Награда: §a${d.emeralds} изумрудов§7` +
-            (d.reward.length > 0 ? " и " + d.reward.map(([id, n]) => `${id.replace("minecraft:", "").replace("hs:", "")} x${n}`).join(", ") : ""),
-        )
-        .button(done ? "✅ Сдать контракт" : "⏳ Ещё не готово")
-        .button("↩ Отказаться от контракта")
-        .button("❌ Закрыть");
-      form.show(player).then((res: any) => {
-        if (res.canceled) return;
-        system.run(() => {
-          try {
-            if (res.selection === 0) turnInQuest(player);
-            else if (res.selection === 1) {
-              saveQuest(player, undefined);
-              player.onScreenDisplay.setActionBar("📜 Контракт отменён.");
-            }
-          } catch {
-            // ignore
-          }
-        });
-      });
+      const body =
+        `§l${d.title(q)}\n§r§7${d.desc(q)}\n\n` +
+        `§7Прогресс: ${done ? "§aвыполнено" : `§e${Math.floor(prog)}/${d.need}`}  ${S.bar(Math.min(prog, d.need), d.need, 10)}\n` +
+        `§7Награда: §a${d.emeralds} изумрудов§7` +
+        (d.reward.length > 0 ? " и " + d.reward.map(([id, n]) => `${itemRu(id)} x${n}`).join(", ") : "");
+      entries.push(
+        button(
+          done ? "✅ Сдать контракт" : "⏳ Проверить готовность",
+          () => {
+            turnInQuest(player);
+            again();
+          },
+          done ? iconOf("minecraft:emerald") : undefined,
+        ),
+      );
+      entries.push(
+        button("↩ Отказаться от контракта", () => {
+          saveQuest(player, undefined);
+          player.onScreenDisplay.setActionBar("📜 Контракт отменён.");
+          again();
+        }),
+      );
+      entries.push(tail());
+      buildForm(player, "📜 Контракты конюшни", body, entries);
       return;
     }
   }
-  form
-    .body("§7Контрактов нет. Возьми короткое задание — награда: изумруды и подарки для лошадей.")
-    .button("📜 Взять новый контракт")
-    .button("❌ Закрыть");
-  form.show(player).then((res: any) => {
-    if (res.canceled) return;
-    system.run(() => {
-      try {
-        if (res.selection === 0) acceptRandomQuest(player);
-      } catch {
-        // ignore
-      }
-    });
-  });
+  entries.push(
+    button(
+      "📜 Взять новый контракт",
+      () => {
+        acceptRandomQuest(player);
+        again();
+      },
+      iconOf("hs:contract_book"),
+    ),
+  );
+  entries.push(tail());
+  buildForm(
+    player,
+    "📜 Контракты конюшни",
+    "§7Контрактов нет. Возьми короткое задание — награда: изумруды и подарки для лошадей.",
+    entries,
+  );
 }

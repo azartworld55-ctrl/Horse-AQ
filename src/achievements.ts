@@ -1,7 +1,6 @@
-import { system } from "@minecraft/server";
-import { ActionFormData } from "@minecraft/server-ui";
 import { BREEDS } from "./breeds";
 import * as S from "./state";
+import { backEntry, buildForm, button } from "./ui_kit";
 
 export interface AchDef {
   id: string;
@@ -103,11 +102,10 @@ export function recordRide(player: any, br: { id?: string; mythical?: boolean } 
   if (br && br.id) recordTamedBreed(player, br.id);
 }
 
-export function openAchievementsMenu(player: any): void {
+export function openAchievementsMenu(player: any, back?: () => void): void {
   const data = load(player);
   const lines = ACHIEVEMENTS.map((a) => `${data[a.id] ? "§a✔" : "§7✖"} §f${a.title} §7(+${a.xp} опыта)\n§7   ${a.desc}`);
   const done = ACHIEVEMENTS.filter((a) => data[a.id]).length;
-  const body = `§7Выполнено: §e${done}/${ACHIEVEMENTS.length}\n\n${lines.join("\n")}`;
-  new ActionFormData().title("🏆 Достижения").body(body).button("OK").show(player).catch(() => undefined);
-  system.run(() => undefined);
+  const body = `§7Выполнено: §e${done}/${ACHIEVEMENTS.length}  ${S.bar(done, ACHIEVEMENTS.length, 10)}\n\n${lines.join("\n")}`;
+  buildForm(player, "🏆 Достижения", body, back ? [backEntry(back)] : [button("OK", () => undefined)]);
 }

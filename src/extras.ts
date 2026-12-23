@@ -1,49 +1,17 @@
 import { world, system, ItemStack } from "@minecraft/server";
-import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
+import { ModalFormData } from "@minecraft/server-ui";
 import * as S from "./state";
 import { openAchievementsMenu } from "./achievements";
-
-const ITEM_RU: Record<string, string> = {
-  "minecraft:oak_planks": "Доски",
-  "minecraft:cobblestone": "Булыжник",
-  "minecraft:apple": "Яблоко",
-  "minecraft:bread": "Хлеб",
-  "minecraft:wheat": "Пшеница",
-  "minecraft:hay_block": "Сноп сена",
-  "minecraft:emerald": "Изумруд",
-  "minecraft:golden_apple": "Золотое яблоко",
-  "minecraft:golden_carrot": "Золотая морковь",
-  "minecraft:carrot": "Морковь",
-  "minecraft:saddle": "Седло",
-  "minecraft:leather": "Кожа",
-  "hs:oats": "Овёс",
-  "hs:oat_seeds": "Семена овса",
-  "hs:oat_sheaf": "Овсяный сноп",
-  "hs:oat_mash": "Овсяная мешанка",
-  "hs:clover": "Клевер",
-  "hs:sweet_carrot": "Сладкая морковь",
-  "hs:sugar_cube": "Сахарный кубик",
-  "hs:rye": "Рожь",
-  "hs:barley": "Ячмень",
-  "hs:sunflower": "Подсолнух",
-  "hs:rye_seeds": "Семена ржи",
-  "hs:barley_seeds": "Семена ячменя",
-  "hs:sunflower_seeds": "Семена подсолнуха",
-  "hs:grain_mix": "Зерновая мешанка",
-  "hs:herb_bundle": "Пучок трав",
-};
-
-function itemRu(typeId: string): string {
-  return ITEM_RU[typeId] ?? typeId.replace("minecraft:", "").replace("hs:", "");
-}
-
-function heldContainer(player: any): any {
-  try {
-    return player.getComponent("minecraft:inventory")?.container;
-  } catch {
-    return undefined;
-  }
-}
+import {
+  backEntry,
+  buildForm,
+  button,
+  containerOf,
+  giveItem,
+  iconOf,
+  itemRu,
+  showForm,
+} from "./ui_kit";
 
 // Keeps visual properties of the horse in sync with its gear for the resource pack.
 export function syncHorseVisuals(h: any): void {
@@ -71,14 +39,20 @@ export function syncHorseVisuals(h: any): void {
 
 // ---- Name book -----------------------------------------------------------
 
-function nameHorse(player: any, h: any): void {
+function nameHorse(player: any, h: any, again: () => void): void {
   const cur = ((h.getDynamicProperty(S.K.name) as string | undefined) ?? (h.nameTag || S.breedLabel(h))).slice(0, 32);
   const mf = new ModalFormData()
     .title("✏ Кличка лошади")
-    .textField("Кличка", "Например: Ветер", { defaultValue: cur })
+    .textField("Кличка (пусто — оставить как есть)", "Например: Ветер", { defaultValue: cur })
     .submitButton("Сохранить");
-  mf.show(player).then((r: any) => {
-    if (r.canceled) return;
+  let pr: any;
+  try {
+    pr = mf.show(player);
+  } catch {
+    return;
+  }
+  pr.then((r: any) => {
+    if (!r || r.canceled) return;
     const name = String(r.formValues?.[0] ?? "").trim().slice(0, 32);
     if (name.length === 0) return;
     system.run(() => {
@@ -90,22 +64,20 @@ function nameHorse(player: any, h: any): void {
       } catch {
         // ignore
       }
+      again();
     });
   }).catch(() => undefined);
 }
 
 export function openNameBookMenu(player: any): void {
-  const form = new ActionFormData()
-    .title("📖 Книга кличек")
-    .body("§7Дай лошади рядом кличку. Кличка и родословная видны в паспорте лошади.")
-    .button("✏ Дать кличку лошади рядом")
-    .button("🏆 Достижения")
-    .button("❌ Закрыть");
-  form.show(player).then((res: any) => {
-    if (res.canceled) return;
-    system.run(() => {
-      try {
-        if (res.selection === 0) {
+  buildForm(
+    player,
+    "📖 Книга кличек",
+    "§7Дай лошади рядом кличку. Кличка и родословная видны в паспорте лошади.\n§7Крикни кличку в чат рядом — лошадь прибежит.",
+    [
+      button(
+        "✏ Дать кличку лошади рядом",
+        () => {
           let horses: any[] = [];
           try {
             horses = player.dimension.getEntities({ location: player.location, maxDistance: 8, families: ["horse"] });
@@ -117,15 +89,14 @@ export function openNameBookMenu(player: any): void {
             player.onScreenDisplay.setActionBar("📖 Рядом нет лошади.");
             return;
           }
-          nameHorse(player, h);
-        } else if (res.selection === 1) {
-          openAchievementsMenu(player);
-        }
-      } catch {
-        // ignore
-      }
-    });
-  }).catch(() => undefined);
+          nameHorse(player, h, () => openNameBookMenu(player));
+        },
+        iconOf("hs:name_book"),
+      ),
+      button("🏆 Достижения", () => openAchievementsMenu(player, () => openNameBookMenu(player))),
+      button("✖ Закрыть", () => undefined),
+    ],
+  );
 }
 
 // ---- Veltrap (blanket) ---------------------------------------------------
@@ -157,13 +128,15 @@ interface BagItem {
   n: number;
 }
 
+const BAG_SLOTS = 27;
+
 export function bagsOf(h: any): BagItem[] {
   try {
     const raw = h.getDynamicProperty(S.K.bags) as string | undefined;
     if (!raw) return [];
     const arr = JSON.parse(raw);
     if (!Array.isArray(arr)) return [];
-    return arr.filter((e) => e && typeof e.id === "string" && typeof e.n === "number").slice(0, 27);
+    return arr.filter((e) => e && typeof e.id === "string" && typeof e.n === "number").slice(0, BAG_SLOTS);
   } catch {
     return [];
   }
@@ -171,13 +144,20 @@ export function bagsOf(h: any): BagItem[] {
 
 function saveBags(h: any, list: BagItem[]): void {
   try {
-    h.setDynamicProperty(S.K.bags, list.length > 0 ? JSON.stringify(list.slice(0, 27)) : undefined);
+    h.setDynamicProperty(S.K.bags, list.length > 0 ? JSON.stringify(list.slice(0, BAG_SLOTS)) : undefined);
   } catch {
     // ignore
   }
 }
 
-export function openBagsMenu(player: any, h: any): void {
+// Used by the market when a horse is sold: its bag items go back to the player.
+export function clearBags(h: any): BagItem[] {
+  const list = bagsOf(h);
+  saveBags(h, []);
+  return list;
+}
+
+export function openBagsMenu(player: any, h: any, back?: () => void): void {
   const list = bagsOf(h);
   const hasPack = (() => {
     try {
@@ -191,69 +171,75 @@ export function openBagsMenu(player: any, h: any): void {
     player.onScreenDisplay.setActionBar("🎒 Надень лошади Вьючное седло, чтобы открыть 27 слотов сумок.");
     return;
   }
-  const form = new ActionFormData()
-    .title(`🎒 Сумки: ${S.entityName(h)}`)
-    .body(`§7Слотов занято: §e${list.length}/27\n§7Нажми на предмет, чтобы забрать стопку.`);
-  for (const b of list) form.button(`Забрать: ${itemRu(b.id)} x${b.n}`);
-  form.button("📥 Положить предмет из руки");
-  form.button("❌ Закрыть");
-  form.show(player).then((res: any) => {
-    if (res.canceled) return;
-    const sel: number = res.selection;
-    system.run(() => {
-      try {
+  const again = () => openBagsMenu(player, h, back);
+  const body =
+    `§7Лошадь: §f${S.entityName(h)}\n` +
+    `§7Слотов занято: §e${list.length}/${BAG_SLOTS}  ${S.bar(list.length, BAG_SLOTS, 10)}\n` +
+    "§7Нажми на предмет, чтобы забрать стопку. Лишнее при полном инвентаре упадёт на землю.";
+  const entries: any[] = [];
+  for (let i = 0; i < list.length; i++) {
+    const b = list[i];
+    entries.push(
+      button(`Забрать: ${itemRu(b.id)} x${b.n}`, () => {
         const cur = bagsOf(h);
-        if (sel < list.length) {
-          const entry = cur[sel];
-          if (!entry) return;
-          const inv = heldContainer(player);
-          if (!inv) return;
-          inv.addItem(new ItemStack(entry.id, entry.n));
-          cur.splice(sel, 1);
-          saveBags(h, cur);
-          player.playSound("random.pop");
-        } else if (sel === list.length) {
-          const inv = heldContainer(player);
-          const idx = player.selectedSlotIndex;
-          const held = inv?.getItem(idx);
-          if (!held) {
-            player.onScreenDisplay.setActionBar("🎒 Возьми предмет в руку.");
-            return;
-          }
-          if (held.maxAmount <= 1) {
-            player.onScreenDisplay.setActionBar("🎒 В сумки кладут только стопки предметов (не инструменты и броню).");
-            return;
-          }
-          const existing = cur.find((e) => e.id === held.typeId && e.n < 64);
-          let put = held.amount;
-          if (existing) {
-            const space = 64 - existing.n;
-            const move = Math.min(space, put);
-            existing.n += move;
-            put -= move;
-          }
-          if (put > 0) {
-            if (cur.length >= 27) {
-              player.onScreenDisplay.setActionBar("🎒 Сумки полны (27 слотов).");
-              return;
-            }
-            cur.push({ id: held.typeId, n: put });
-            put = 0;
-          }
-          saveBags(h, cur);
-          inv.setItem(idx, undefined);
-          player.playSound("random.pop");
+        const entry = cur[i];
+        if (!entry) return;
+        cur.splice(i, 1);
+        saveBags(h, cur);
+        giveItem(player, entry.id, entry.n);
+        player.playSound("random.pop");
+        again();
+      }, iconOf(b.id)),
+    );
+  }
+  entries.push(
+    button(
+      "📥 Положить предмет из руки",
+      () => {
+        const cur = bagsOf(h);
+        const inv = containerOf(player);
+        const idx = player.selectedSlotIndex;
+        const held = inv?.getItem(idx);
+        if (!held) {
+          player.onScreenDisplay.setActionBar("🎒 Возьми предмет в руку.");
+          return;
         }
-      } catch {
-        // ignore
-      }
-    });
-  }).catch(() => undefined);
+        if (held.maxAmount <= 1) {
+          player.onScreenDisplay.setActionBar("🎒 В сумки кладут только стопки предметов (не инструменты и броню).");
+          return;
+        }
+        const existing = cur.find((e) => e.id === held.typeId && e.n < 64);
+        let put = held.amount;
+        if (existing) {
+          const space = 64 - existing.n;
+          const move = Math.min(space, put);
+          existing.n += move;
+          put -= move;
+        }
+        if (put > 0) {
+          if (cur.length >= BAG_SLOTS) {
+            player.onScreenDisplay.setActionBar("🎒 Сумки полны (27 слотов).");
+            return;
+          }
+          cur.push({ id: held.typeId, n: put });
+          put = 0;
+        }
+        saveBags(h, cur);
+        inv.setItem(idx, undefined);
+        player.playSound("random.pop");
+        again();
+      },
+      iconOf("hs:saddle_pack"),
+    ),
+  );
+  if (back) entries.push(backEntry(back));
+  else entries.push(button("✖ Закрыть", () => undefined));
+  buildForm(player, `🎒 Сумки: ${S.entityName(h)}`, body, entries);
 }
 
 // ---- Cargo cart ----------------------------------------------------------
 
-export function openCartMenu(player: any, cart: any): void {
+export function openCartMenu(player: any, cart: any, back?: () => void): void {
   const comp: any = cart.getComponent("minecraft:inventory") ?? cart.getComponent("inventory");
   const c = comp?.container;
   if (!c) {
@@ -270,22 +256,32 @@ export function openCartMenu(player: any, cart: any): void {
     }
   }
   const ids = Object.keys(totals).slice(0, 20);
+  const again = () => openCartMenu(player, cart, back);
   const bodyText =
     `§7Груз: §e${Object.keys(totals).length} видов§7, свободно слотов: §e${c.emptySlotsCount ?? "?"}/54\n` +
     "§7Положи предмет из руки или забери стопку. В телеге могут ехать 2 пассажира.";
-  const form = new ActionFormData().title("🛞 Грузовая телега").body(bodyText);
-  for (const id of ids) form.button(`Забрать: ${itemRu(id)} x${totals[id]}`);
-  form.button("📥 Положить предмет из руки");
-  form.button("❌ Закрыть");
-  form.show(player).then((res: any) => {
-    if (res.canceled) return;
-    const sel: number = res.selection;
-    system.run(() => {
-      try {
-        if (sel < ids.length) {
-          const id = ids[sel];
-          let left = 64;
-          for (let i = 0; i < c.size && left > 0; i++) {
+  const entries: any[] = [];
+  for (const id of ids) {
+    entries.push(
+      button(`Забрать: ${itemRu(id)} x${totals[id]}`, () => {
+        const cur = Object.keys(
+          (() => {
+            const t: Record<string, number> = {};
+            for (let i = 0; i < c.size; i++) {
+              try {
+                const it = c.getItem(i);
+                if (it) t[it.typeId] = (t[it.typeId] ?? 0) + it.amount;
+              } catch {
+                // ignore
+              }
+            }
+            return t;
+          })(),
+        );
+        if (!cur.includes(id)) return;
+        let left = 64;
+        for (let i = 0; i < c.size && left > 0; i++) {
+          try {
             const it = c.getItem(i);
             if (!it || it.typeId !== id) continue;
             const take = Math.min(left, it.amount);
@@ -296,36 +292,46 @@ export function openCartMenu(player: any, cart: any): void {
               c.setItem(i, undefined);
             }
             left -= take;
-            const inv = heldContainer(player);
-            if (inv) inv.addItem(new ItemStack(id, take));
+            giveItem(player, id, take);
+          } catch {
+            // ignore
           }
-          player.playSound("random.pop");
-        } else if (sel === ids.length) {
-          const inv = heldContainer(player);
-          const idx = player.selectedSlotIndex;
-          const held = inv?.getItem(idx);
-          if (!held) {
-            player.onScreenDisplay.setActionBar("🛞 Возьми предмет в руку.");
-            return;
-          }
-          if (held.maxAmount <= 1) {
-            player.onScreenDisplay.setActionBar("🛞 В телегу кладут только стопки предметов.");
-            return;
-          }
-          const stack = new ItemStack(held.typeId, held.amount);
-          const leftover = c.addItem(stack);
-          if (leftover) {
-            player.onScreenDisplay.setActionBar("🛞 В телеге нет места.");
-            return;
-          }
-          inv.setItem(idx, undefined);
-          player.playSound("random.pop");
         }
-      } catch {
-        // ignore
-      }
-    });
-  }).catch(() => undefined);
+        player.playSound("random.pop");
+        again();
+      }, iconOf(id)),
+    );
+  }
+  entries.push(
+    button(
+      "📥 Положить предмет из руки",
+      () => {
+        const inv = containerOf(player);
+        const idx = player.selectedSlotIndex;
+        const held = inv?.getItem(idx);
+        if (!held) {
+          player.onScreenDisplay.setActionBar("🛞 Возьми предмет в руку.");
+          return;
+        }
+        if (held.maxAmount <= 1) {
+          player.onScreenDisplay.setActionBar("🛞 В телегу кладут только стопки предметов.");
+          return;
+        }
+        const stack = new ItemStack(held.typeId, held.amount);
+        const leftover = c.addItem(stack);
+        if (leftover) {
+          player.onScreenDisplay.setActionBar("🛞 В телеге нет места.");
+          return;
+        }
+        inv.setItem(idx, undefined);
+        player.playSound("random.pop");
+        again();
+      },
+    ),
+  );
+  if (back) entries.push(backEntry(back));
+  else entries.push(button("✖ Закрыть", () => undefined));
+  buildForm(player, "🛞 Грузовая телега", bodyText, entries);
 }
 
-export { system, world };
+export { system, world, showForm };

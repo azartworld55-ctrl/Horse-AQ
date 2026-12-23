@@ -69,6 +69,7 @@ export const K = {
   trader: "hs:trader",
   foalNanny: "hs:foal_nanny",
   leadCmd: "hs:lead_cmd",
+  patAt: "hs:pat_at",
 } as const;
 
 // Sets the horse command mode and keeps the hs_follow tag in sync for fast lookups.

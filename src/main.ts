@@ -9,7 +9,7 @@ import { onChatCall } from "./behavior";
 const PREFIX = "hs";
 
 system.runTimeout(() => {
-  world.sendMessage(`§6[Табуны и Сёдла] §rмод v1.8.0 загружен. Пород: ${BREEDS.length} (мифических: ${MYTHICAL_BREEDS.length}).`);
+  world.sendMessage(`§6[Табуны и Сёдла] §rмод v1.9.0 загружен. Пород: ${BREEDS.length} (мифических: ${MYTHICAL_BREEDS.length}).`);
 }, 40);
 
 startSystems();
