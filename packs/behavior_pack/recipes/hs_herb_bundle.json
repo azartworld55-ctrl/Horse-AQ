@@ -1,0 +1,29 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "hs:herb_bundle"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "fern"
+      },
+      {
+        "item": "short_grass"
+      },
+      {
+        "item": "hs:clover"
+      }
+    ],
+    "unlock": {
+      "context": "AlwaysUnlocked"
+    },
+    "result": {
+      "item": "hs:herb_bundle",
+      "count": 1
+    }
+  }
+}

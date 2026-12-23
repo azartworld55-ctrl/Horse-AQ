@@ -66,6 +66,10 @@ TAME_FOODS = [
     {"item": "hs:oat_sheaf", "temper_mod": 6},
     {"item": "hs:oat_mash", "temper_mod": 8},
     {"item": "hs:sugar_cube", "temper_mod": 5},
+    {"item": "hs:rye", "temper_mod": 4},
+    {"item": "hs:barley", "temper_mod": 5},
+    {"item": "hs:sunflower", "temper_mod": 4},
+    {"item": "hs:grain_mix", "temper_mod": 8},
 ]
 
 
@@ -112,7 +116,7 @@ def entity_json(breed):
             "liquid_blocks": ["minecraft:water", "minecraft:flowing_water"],
         },
         "minecraft:behavior.panic": {"priority": 3, "speed_multiplier": 1.2},
-        "minecraft:behavior.tempt": {"priority": 5, "speed_multiplier": 1.2, "items": ["golden_apple", "golden_carrot", "hs:oat_mash"]},
+        "minecraft:behavior.tempt": {"priority": 5, "speed_multiplier": 1.2, "items": ["golden_apple", "golden_carrot", "hs:oat_mash", "hs:grain_mix"]},
         "minecraft:behavior.random_stroll": {"priority": 6, "speed_multiplier": 0.7},
         "minecraft:behavior.look_at_player": {"priority": 7, "look_distance": 6.0, "probability": 0.02},
         "minecraft:behavior.random_look_around": {"priority": 8},
@@ -187,6 +191,10 @@ def entity_json(breed):
                             {"item": "hs:sweet_carrot", "growth": 0.08},
                             {"item": "hs:oat_sheaf", "growth": 0.15},
                             {"item": "hs:oat_mash", "growth": 0.2},
+                            {"item": "hs:rye", "growth": 0.06},
+                            {"item": "hs:barley", "growth": 0.06},
+                            {"item": "hs:sunflower", "growth": 0.05},
+                            {"item": "hs:grain_mix", "growth": 0.2},
                         ],
                         "grow_up": {"event": g + "grow_up", "target": "self"},
                     },
@@ -268,7 +276,7 @@ def entity_json(breed):
                     "minecraft:breedable": {
                         "require_tame": True,
                         "breeds_with": {ident: {}},
-                        "breed_items": ["golden_carrot", "golden_apple", "appleEnchanted", "hs:oat_mash", "hs:sugar_cube", "hs:sweet_carrot"],
+                        "breed_items": ["golden_carrot", "golden_apple", "appleEnchanted", "hs:oat_mash", "hs:sugar_cube", "hs:sweet_carrot", "hs:grain_mix"],
                     },
                 },
                 g + "saddled": {
@@ -632,6 +640,29 @@ def make_icon(kind, main, accent, extra=None):
         rect(px, 5, 7, 10, 7, e)
     elif kind == "bottle":
         rect(px, 6, 2, 9, 4, e); rect(px, 5, 5, 10, 12, m); rect(px, 6, 7, 9, 11, a)
+    elif kind == "rye":  # rye: thin stalk with drooping ear
+        for i in range(4, 14):
+            put(px, 8, i, a)
+        for y in (4, 6, 8, 10, 12):
+            put(px, 7, y, m); put(px, 8, y, m); put(px, 9, y - 1, m); put(px, 10, y - 1, e)
+    elif kind == "barley":  # barley: ear with long awns
+        for i in range(4, 14):
+            put(px, 8, i, a)
+        for y in (4, 6, 8, 10):
+            put(px, 7, y, m); put(px, 9, y, m); put(px, 6, max(1, y - 2), m); put(px, 10, max(1, y - 2), m)
+    elif kind == "sunflower":
+        for (x, y) in ((7, 2), (8, 2), (6, 3), (9, 3), (5, 5), (10, 5), (5, 6), (10, 6), (6, 8), (9, 8), (7, 9), (8, 9)):
+            put(px, x, y, m)
+        rect(px, 7, 5, 8, 6, a)
+        for y in range(10, 16):
+            put(px, 8, y, e)
+        put(px, 6, 12, e); put(px, 10, 11, e)
+    elif kind == "herb":  # bundle of grass tied with a ribbon
+        for x0, x1 in ((4, 5), (7, 6), (11, 10)):
+            for i in range(12):
+                put(px, x0 + (x1 - x0) * i // 12, 13 - i, m)
+        rect(px, 5, 11, 10, 12, a)
+        put(px, 6, 4, e); put(px, 10, 3, e)
     elif kind == "seeds":
         for (x, y) in ((4, 5), (6, 4), (8, 6), (10, 5), (5, 8), (7, 9), (9, 8), (11, 9), (6, 11), (8, 12), (10, 11)):
             put(px, x, y, m); put(px, x + 1, y + 1, a)
@@ -666,6 +697,14 @@ ITEMS = [
     ("oat_mash", "Овсяная мешанка", "Oat Mash", "items", "bowl", "#d9b45a", "#7a5230", None),
     ("sugar_cube", "Сахарный кубик", "Sugar Cube", "items", "cube", "#f4f4f4", "#ffffff", "#d8d8d8"),
     ("oat_seeds", "Семена овса", "Oat Seeds", "nature", "seeds", "#d9b45a", "#8a6a2a", None),
+    ("rye", "Рожь", "Rye", "items", "rye", "#b89a4a", "#6a5a2a", "#d9c27a"),
+    ("barley", "Ячмень", "Barley", "items", "barley", "#d9c27a", "#7a6a2a", "#f0e0a0"),
+    ("sunflower", "Подсолнух", "Sunflower", "items", "sunflower", "#f2c83a", "#5a3a1a", "#3f9a4a"),
+    ("rye_seeds", "Семена ржи", "Rye Seeds", "nature", "seeds", "#b89a4a", "#6a5a2a", None),
+    ("barley_seeds", "Семена ячменя", "Barley Seeds", "nature", "seeds", "#d9c27a", "#7a6a2a", None),
+    ("sunflower_seeds", "Семена подсолнуха", "Sunflower Seeds", "nature", "seeds", "#5a3a1a", "#efe2bd", None),
+    ("grain_mix", "Зерновая мешанка", "Grain Mix", "items", "bowl", "#c9a04a", "#7a5230", None),
+    ("herb_bundle", "Пучок трав", "Herb Bundle", "items", "herb", "#4a9a3a", "#b89a5a", "#9ad06a"),
     ("whip", "Хлыст", "Whip", "equipment", "whip", "#7a5230", "#3a2a1a", "#d9d9d9"),
     ("lasso", "Лассо", "Lasso", "equipment", "rope", "#d9c08a", "#8a6a3a", None),
     ("mythic_horn", "Мифический рог", "Mythic Horn", "equipment", "horn", "#e8d27a", "#7a5a9a", "#fff2a8"),
@@ -714,6 +753,12 @@ CROPS = [
      "main": "#3f9a4a", "accent": "#f0d8f0", "soil": ["minecraft:grass_block", "minecraft:dirt", "minecraft:podzol", "minecraft:moss_block"], "ripe": [2, 3]},
     {"id": "sweet_carrot_crop", "produce": "hs:sweet_carrot", "seed": "hs:sweet_carrot", "stages": 4, "kind": "carrot",
      "main": "#f08a2a", "accent": "#3f9a4a", "soil": ["minecraft:farmland"], "ripe": [2, 3]},
+    {"id": "rye_crop", "produce": "hs:rye", "seed": "hs:rye_seeds", "stages": 4, "kind": "rye",
+     "main": "#b89a4a", "accent": "#6a8a3a", "soil": ["minecraft:farmland"], "ripe": [3]},
+    {"id": "barley_crop", "produce": "hs:barley", "seed": "hs:barley_seeds", "stages": 4, "kind": "barley",
+     "main": "#d9c27a", "accent": "#8a9a3a", "soil": ["minecraft:farmland"], "ripe": [3]},
+    {"id": "sunflower_crop", "produce": "hs:sunflower", "seed": "hs:sunflower_seeds", "stages": 4, "kind": "sunflower",
+     "main": "#f2c83a", "accent": "#3f8a3a", "soil": ["minecraft:farmland"], "ripe": [3]},
 ]
 
 # recipes: id -> dict(kind="shaped"/"shapeless", ...)
@@ -756,6 +801,9 @@ RECIPES = {
     "paddock_gate": {"shapeless": ["fence", "fence", "planks", "planks"], "result": "hs:paddock_gate", "count": 2},
     "saddle_rack": {"shapeless": ["fence", "planks", "stick", "stick"], "result": "hs:saddle_rack", "count": 1},
     "salt_lick": {"shapeless": ["sugar", "sugar", "sand", "gravel"], "result": "hs:salt_lick", "count": 1},
+    "sunflower_seeds": {"shapeless": ["hs:sunflower"], "result": "hs:sunflower_seeds", "count": 2},
+    "grain_mix": {"shapeless": ["bowl", "hs:rye", "hs:barley", "sugar"], "result": "hs:grain_mix", "count": 1},
+    "herb_bundle": {"shapeless": ["fern", "short_grass", "hs:clover"], "result": "hs:herb_bundle", "count": 1},
 }
 
 for cid, cru, col in VELTRAP_COLORS:
@@ -882,6 +930,45 @@ def crop_texture(kind, stage, max_stage):
         if stage == max_stage - 1:
             for (fx, fy) in ((5, 10), (10, 10), (7, 7)):
                 put(px, fx, fy, hex_rgb("#f0d8f0")); put(px, fx + 1, fy + 1, hex_rgb("#f2a8c8"))
+    elif kind == "rye":
+        h = 3 + int(grow * 10)
+        g1, g2 = hex_rgb("#7a8a3a"), hex_rgb("#566a2a")
+        for x, off in ((5, 0), (8, 1), (11, 0)):
+            for y in range(15, 15 - h - off, -1):
+                put(px, x, y, g1 if y % 3 else g2)
+            if stage >= 1:
+                top = 15 - h - off
+                if stage == max_stage - 1:
+                    for yy in range(top, min(16, top + 5)):
+                        put(px, x, yy, hex_rgb("#b89a4a")); put(px, x - 1, yy + 1, hex_rgb("#d9c27a"))
+                else:
+                    put(px, x, top, hex_rgb("#9ab06a"))
+    elif kind == "barley":
+        h = 3 + int(grow * 9)
+        g1, g2 = hex_rgb("#9aa83a"), hex_rgb("#6a7a2a")
+        for x, off in ((6, 0), (8, 1), (10, 0)):
+            for y in range(15, 15 - h - off, -1):
+                put(px, x, y, g1 if y % 2 else g2)
+            if stage >= 1:
+                top = 15 - h - off
+                if stage == max_stage - 1:
+                    for yy in range(top, min(16, top + 4)):
+                        put(px, x, yy, hex_rgb("#e0cc7a")); put(px, x - 1, yy + 2, hex_rgb("#f0e0a0"))
+                else:
+                    put(px, x, top, hex_rgb("#c9d87a"))
+    elif kind == "sunflower":
+        stem_h = 3 + int(grow * 8)
+        g1, g2 = hex_rgb("#3f8a3a"), hex_rgb("#2f6a2a")
+        for y in range(15, 15 - stem_h, -1):
+            put(px, 8, y, g1 if y % 2 else g2)
+        put(px, 6, max(0, 15 - stem_h // 2), g1); put(px, 10, max(0, 15 - stem_h // 2), g1)
+        if stage == max_stage - 1:
+            top = 15 - stem_h
+            for (dx, dy) in ((0, -4), (1, -4), (-1, -3), (2, -3), (-1, -2), (2, -2), (0, -1), (1, -1)):
+                put(px, 8 + dx, max(0, top + dy), hex_rgb("#f2c83a"))
+            rect(px, 8, max(0, top - 3), 9, max(0, top - 2), hex_rgb("#5a3a1a"))
+        elif stage >= 1:
+            put(px, 8, max(0, 14 - stem_h), hex_rgb("#c9d87a")); put(px, 9, max(0, 14 - stem_h), hex_rgb("#c9d87a"))
     else:  # carrot
         h = 3 + int(grow * 9)
         for x in (6, 8, 10):

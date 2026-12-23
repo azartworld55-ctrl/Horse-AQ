@@ -5,6 +5,9 @@ const CROPS: Record<string, { stages: number }> = {
   "hs:oat_crop": { stages: 4 },
   "hs:clover_plant": { stages: 3 },
   "hs:sweet_carrot_crop": { stages: 4 },
+  "hs:rye_crop": { stages: 4 },
+  "hs:barley_crop": { stages: 4 },
+  "hs:sunflower_crop": { stages: 4 },
 };
 
 // Crops grow stage by stage. The stage is stored in the block state hs:growth.
@@ -50,22 +53,41 @@ export function tickCrops(): void {
   }
 }
 
-const GRASS_DROP: Record<string, number> = {
-  "minecraft:short_grass": 0.1,
-  "minecraft:grass": 0.1,
-  "minecraft:tall_grass": 0.2,
-  "minecraft:fern": 0.1,
-  "minecraft:large_fern": 0.2,
-};
+// v1.7: grass can give seeds of any field crop (oats, rye, barley, sunflower).
+const GRASS_DROPS: [string, number][] = [
+  ["hs:oat_seeds", 0.10],
+  ["hs:rye_seeds", 0.06],
+  ["hs:barley_seeds", 0.06],
+  ["hs:sunflower_seeds", 0.04],
+];
+
+const GRASS_BLOCKS = new Set([
+  "minecraft:short_grass",
+  "minecraft:grass",
+  "minecraft:tall_grass",
+  "minecraft:fern",
+  "minecraft:large_fern",
+]);
 
 export function onBreakBlock(ev: any): void {
   const b = ev.block;
   if (!b) return;
-  const chance = GRASS_DROP[b.typeId];
-  if (!chance) return;
-  if (Math.random() > chance) return;
+  if (!GRASS_BLOCKS.has(b.typeId)) return;
+  let total = 0;
+  for (const [, chance] of GRASS_DROPS) total += chance;
+  total = Math.min(1, total);
+  if (Math.random() > total) return;
+  let roll = Math.random() * total;
+  let seed = GRASS_DROPS[0][0];
+  for (const [id, chance] of GRASS_DROPS) {
+    if (roll < chance) {
+      seed = id;
+      break;
+    }
+    roll -= chance;
+  }
   try {
-    b.dimension.spawnItem(new ItemStack("hs:oat_seeds", 1), { x: b.location.x + 0.5, y: b.location.y + 0.3, z: b.location.z + 0.5 });
+    b.dimension.spawnItem(new ItemStack(seed, 1), { x: b.location.x + 0.5, y: b.location.y + 0.3, z: b.location.z + 0.5 });
   } catch {
     // ignore
   }

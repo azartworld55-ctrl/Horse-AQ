@@ -41,6 +41,9 @@ export const K = {
   flight: "hs:flight",
   flyBase: "hs:fly_base",
   flySt: "hs:fly_st",
+  cold: "hs:cold",
+  warm: "hs:warm",
+  call: "hs:call",
 } as const;
 
 // Sets the horse command mode and keeps the hs_follow tag in sync for fast lookups.
@@ -169,6 +172,12 @@ export const FOODS: Record<string, FoodDef> = {
   "hs:oat_sheaf": { heal: 8, bond: 0.5 },
   "hs:oat_mash": { heal: 10, bond: 0.7 },
   "hs:sugar_cube": { heal: 3, bond: 0.5 },
+  // v1.7 crops and feeds: rye = satiety, barley = trust, sunflower = stamina
+  "hs:rye": { heal: 6, bond: 0.2 },
+  "hs:barley": { heal: 3, bond: 0.5 },
+  "hs:sunflower": { heal: 2, bond: 0.25, stamina: 30 },
+  "hs:grain_mix": { heal: 12, bond: 0.8, stamina: 25 },
+  "hs:herb_bundle": { heal: 2, bond: 0.2 },
 };
 
 export const BREED_FOOD: Record<string, string> = {

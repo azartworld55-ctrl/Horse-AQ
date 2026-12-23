@@ -1,0 +1,32 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "hs:grain_mix"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "bowl"
+      },
+      {
+        "item": "hs:rye"
+      },
+      {
+        "item": "hs:barley"
+      },
+      {
+        "item": "sugar"
+      }
+    ],
+    "unlock": {
+      "context": "AlwaysUnlocked"
+    },
+    "result": {
+      "item": "hs:grain_mix",
+      "count": 1
+    }
+  }
+}

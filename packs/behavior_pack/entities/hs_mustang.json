@@ -80,6 +80,22 @@
             {
               "item": "hs:oat_mash",
               "growth": 0.2
+            },
+            {
+              "item": "hs:rye",
+              "growth": 0.06
+            },
+            {
+              "item": "hs:barley",
+              "growth": 0.06
+            },
+            {
+              "item": "hs:sunflower",
+              "growth": 0.05
+            },
+            {
+              "item": "hs:grain_mix",
+              "growth": 0.2
             }
           ],
           "grow_up": {
@@ -189,6 +205,22 @@
             {
               "item": "hs:sugar_cube",
               "temper_mod": 5
+            },
+            {
+              "item": "hs:rye",
+              "temper_mod": 4
+            },
+            {
+              "item": "hs:barley",
+              "temper_mod": 5
+            },
+            {
+              "item": "hs:sunflower",
+              "temper_mod": 4
+            },
+            {
+              "item": "hs:grain_mix",
+              "temper_mod": 8
             }
           ],
           "auto_reject_items": [
@@ -303,7 +335,8 @@
             "appleEnchanted",
             "hs:oat_mash",
             "hs:sugar_cube",
-            "hs:sweet_carrot"
+            "hs:sweet_carrot",
+            "hs:grain_mix"
           ]
         }
       },
@@ -434,7 +467,8 @@
         "items": [
           "golden_apple",
           "golden_carrot",
-          "hs:oat_mash"
+          "hs:oat_mash",
+          "hs:grain_mix"
         ]
       },
       "minecraft:behavior.random_stroll": {

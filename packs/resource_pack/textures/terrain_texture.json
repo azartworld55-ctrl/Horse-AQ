@@ -57,6 +57,42 @@
     },
     "hs_sweet_carrot_crop_3": {
       "textures": "textures/blocks/hs_sweet_carrot_crop_3"
+    },
+    "hs_rye_crop_0": {
+      "textures": "textures/blocks/hs_rye_crop_0"
+    },
+    "hs_rye_crop_1": {
+      "textures": "textures/blocks/hs_rye_crop_1"
+    },
+    "hs_rye_crop_2": {
+      "textures": "textures/blocks/hs_rye_crop_2"
+    },
+    "hs_rye_crop_3": {
+      "textures": "textures/blocks/hs_rye_crop_3"
+    },
+    "hs_barley_crop_0": {
+      "textures": "textures/blocks/hs_barley_crop_0"
+    },
+    "hs_barley_crop_1": {
+      "textures": "textures/blocks/hs_barley_crop_1"
+    },
+    "hs_barley_crop_2": {
+      "textures": "textures/blocks/hs_barley_crop_2"
+    },
+    "hs_barley_crop_3": {
+      "textures": "textures/blocks/hs_barley_crop_3"
+    },
+    "hs_sunflower_crop_0": {
+      "textures": "textures/blocks/hs_sunflower_crop_0"
+    },
+    "hs_sunflower_crop_1": {
+      "textures": "textures/blocks/hs_sunflower_crop_1"
+    },
+    "hs_sunflower_crop_2": {
+      "textures": "textures/blocks/hs_sunflower_crop_2"
+    },
+    "hs_sunflower_crop_3": {
+      "textures": "textures/blocks/hs_sunflower_crop_3"
     }
   }
 }

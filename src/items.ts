@@ -7,8 +7,9 @@ import { openQuestMenu, questEvent } from "./quests";
 import { openNameBookMenu, openCartMenu, equipVeltrap, syncHorseVisuals } from "./extras";
 import { grant, recordTamedBreed } from "./achievements";
 import { logError } from "./diag";
+import { cureCold, isCold } from "./behavior";
 
-const BREEDING_FOODS = new Set(["hs:oat_mash", "minecraft:golden_carrot", "hs:sugar_cube", "hs:sweet_carrot"]);
+const BREEDING_FOODS = new Set(["hs:oat_mash", "minecraft:golden_carrot", "hs:sugar_cube", "hs:sweet_carrot", "hs:grain_mix"]);
 
 function consumeHeld(player: any, itemStack: any): void {
   try {
@@ -144,6 +145,18 @@ function feedHorse(player: any, h: any, itemStack: any): boolean {
     }
     return true;
   }
+  // Herbs cure a cold at once.
+  if (id === "hs:herb_bundle" && isCold(h)) {
+    try {
+      cureCold(h, "herb");
+      player.playSound("mob.horse.eat");
+      player.onScreenDisplay.setActionBar(`🌿 ${S.entityName(h)} вылечилась пучком трав!`);
+      consumeHeld(player, itemStack);
+    } catch {
+      // ignore
+    }
+    return true;
+  }
   const food = S.FOODS[id];
   if (!food) return false;
   // breeding (tamed adults)
@@ -154,8 +167,8 @@ function feedHorse(player: any, h: any, itemStack: any): boolean {
   try {
     const hp: any = h.getComponent("minecraft:health");
     if (hp && hp.currentValue < hp.effectiveMax) hp.setCurrentValue(Math.min(hp.effectiveMax, hp.currentValue + food.heal));
-    S.setNum(h, S.K.stamina, Math.min(100, S.getNum(h, S.K.stamina, 100) + 15));
-    S.setNum(h, S.K.thirst, Math.min(100, S.getNum(h, S.K.thirst, 100) + 6));
+    S.setNum(h, S.K.stamina, Math.min(100, S.getNum(h, S.K.stamina, 100) + (food.stamina ?? 15)));
+    S.setNum(h, S.K.thirst, Math.min(100, S.getNum(h, S.K.thirst, 100) + (food.thirst ?? 6)));
     if (S.isBaby(h)) {
       S.setNum(h, S.K.foalFed, S.getNum(h, S.K.foalFed, 0) + 1);
     }

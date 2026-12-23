@@ -1,6 +1,6 @@
 {
   "name": "horse-aq",
-  "version": "1.6.5",
+  "version": "1.7.0",
   "private": true,
   "description": "Horse-AQ - horse mod for Minecraft Bedrock 26.x (Script API 2.x)",
   "type": "module",

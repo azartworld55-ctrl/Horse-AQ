@@ -23,6 +23,14 @@ const ITEM_RU: Record<string, string> = {
   "hs:clover": "Клевер",
   "hs:sweet_carrot": "Сладкая морковь",
   "hs:sugar_cube": "Сахарный кубик",
+  "hs:rye": "Рожь",
+  "hs:barley": "Ячмень",
+  "hs:sunflower": "Подсолнух",
+  "hs:rye_seeds": "Семена ржи",
+  "hs:barley_seeds": "Семена ячменя",
+  "hs:sunflower_seeds": "Семена подсолнуха",
+  "hs:grain_mix": "Зерновая мешанка",
+  "hs:herb_bundle": "Пучок трав",
 };
 
 function itemRu(typeId: string): string {

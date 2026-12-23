@@ -23,6 +23,30 @@
     "hs_oat_seeds": {
       "textures": "textures/items/hs_oat_seeds"
     },
+    "hs_rye": {
+      "textures": "textures/items/hs_rye"
+    },
+    "hs_barley": {
+      "textures": "textures/items/hs_barley"
+    },
+    "hs_sunflower": {
+      "textures": "textures/items/hs_sunflower"
+    },
+    "hs_rye_seeds": {
+      "textures": "textures/items/hs_rye_seeds"
+    },
+    "hs_barley_seeds": {
+      "textures": "textures/items/hs_barley_seeds"
+    },
+    "hs_sunflower_seeds": {
+      "textures": "textures/items/hs_sunflower_seeds"
+    },
+    "hs_grain_mix": {
+      "textures": "textures/items/hs_grain_mix"
+    },
+    "hs_herb_bundle": {
+      "textures": "textures/items/hs_herb_bundle"
+    },
     "hs_whip": {
       "textures": "textures/items/hs_whip"
     },

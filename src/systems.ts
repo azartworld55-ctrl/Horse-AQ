@@ -7,7 +7,21 @@ import { tickCrops } from "./world";
 import { syncHorseVisuals } from "./extras";
 import { recordRide, recordTamedBreed } from "./achievements";
 import { logError, safeTick } from "./diag";
-import { cachedFind, initWeather, panic, tickBehavior, weatherOf, strangerWarnTick } from "./behavior";
+import {
+  cachedFind,
+  cureCold,
+  hasWintershoe,
+  initChatCall,
+  initWeather,
+  isCold,
+  isWinterAt,
+  panic,
+  tickBehavior,
+  tickFoalFlight,
+  weatherOf,
+  strangerWarnTick,
+  WARM_BLOCKS,
+} from "./behavior";
 import { tickFlight } from "./flight";
 
 const GAIT_DRAIN = [0, 0.5, 0.9, 1.5];
@@ -180,12 +194,22 @@ function tickRiders(): void {
     } else {
       let regen = 1.6 * (br && br.perk === "mountain" ? 1.2 : 1);
       if (weatherOf(h.dimension) !== "clear") regen *= 0.65;
+      // A sick horse rests worse: stamina comes back slower.
+      if (isCold(h)) regen *= 0.5;
       st += regen;
     }
     st = Math.max(0, Math.min(100, st));
     S.setNum(h, S.K.stamina, st);
     if (st <= 0) gait = 0;
     applyHorseEffects(h, gait, st);
+    // Winter snow and ice make a horse slower; winter horseshoes help.
+    if (!hasWintershoe(h) && (!br || br.perk !== "fire") && isWinterAt(h)) {
+      try {
+        h.addEffect("slowness", 40, { amplifier: 0, showParticles: false });
+      } catch {
+        // ignore
+      }
+    }
     treadPerks(h, p);
     applySaddleAndLamp(h, p, br);
     // Tamed horses obey only their owner; a stranger gets no real speed.
@@ -403,6 +427,23 @@ function tickCare(): void {
       done.add(h.id);
       S.assignTrait(h);
       syncHorseVisuals(h);
+      // v1.7: cold is cured by a warm stable (stall or campfire) or by herbs.
+      if (isCold(h)) {
+        try {
+          h.addEffect("slowness", 120, { amplifier: 0, showParticles: false });
+        } catch {
+          // ignore
+        }
+        if (cachedFind(h, "warm", WARM_BLOCKS, 4)) {
+          const w = S.getNum(h, S.K.warm, 0) + 1;
+          S.setNum(h, S.K.warm, w);
+          if (w >= 3) cureCold(h, "warm");
+        } else if (S.getNum(h, S.K.warm, 0) > 0) {
+          S.setNum(h, S.K.warm, 0);
+        }
+      } else if (S.getNum(h, S.K.warm, 0) !== 0) {
+        S.setNum(h, S.K.warm, 0);
+      }
       const br = breedOfEntity(h.typeId);
       // Enchanted horse armor gives the horse a small blessing.
       try {
@@ -745,6 +786,7 @@ function tickShoes(): void {
 
 export function startSystems(): void {
   initWeather();
+  initChatCall();
 
   system.runInterval(() => safeTick("tickRiders", tickRiders), 10);
 
@@ -758,6 +800,8 @@ export function startSystems(): void {
   system.runInterval(() => safeTick("tickFlight", tickFlight), 2);
 
   system.runInterval(() => safeTick("tickCarts", tickCarts), 2);
+
+  system.runInterval(() => safeTick("tickFoalFlight", tickFoalFlight), 5);
 
   system.runInterval(() => safeTick("tickBehavior", tickBehavior), 40);
 

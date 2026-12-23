@@ -4,11 +4,12 @@ import { onItemUse, onInteractEntity } from "./items";
 import { startSystems, onDie, onHurt } from "./systems";
 import { onBreakBlock, onInteractBlock } from "./world";
 import { logError, safeHandler, sendDiag } from "./diag";
+import { onChatCall } from "./behavior";
 
 const PREFIX = "hs";
 
 system.runTimeout(() => {
-  world.sendMessage(`§6[Табуны и Сёдла] §rмод v1.6.5 загружен. Пород: ${BREEDS.length} (мифических: ${MYTHICAL_BREEDS.length}).`);
+  world.sendMessage(`§6[Табуны и Сёдла] §rмод v1.7.0 загружен. Пород: ${BREEDS.length} (мифических: ${MYTHICAL_BREEDS.length}).`);
 }, 40);
 
 startSystems();
@@ -65,9 +66,15 @@ system.afterEvents.scriptEventReceive.subscribe(
         else world.sendMessage(`§6[hs:diag] §rПоследние ошибки пишутся в журнал содержимого (content log).`);
         return;
       }
+      if (event.id === `${PREFIX}:call`) {
+        const player = event.sourceEntity;
+        if (!player || player.typeId !== "minecraft:player") return;
+        onChatCall(player, String(event.message ?? ""));
+        return;
+      }
       if (event.id === `${PREFIX}:help`) {
         world.sendMessage(
-          "§6[hs] §r/scriptevent hs:list, hs:breed <id>, hs:npc trader|farrier, hs:struct, hs:diag, hs:help",
+          "§6[hs] §r/scriptevent hs:list, hs:breed <id>, hs:npc trader|farrier, hs:call <кличка>, hs:struct, hs:diag, hs:help",
         );
       }
       if (event.id === `${PREFIX}:struct`) {
@@ -90,6 +97,6 @@ system.afterEvents.scriptEventReceive.subscribe(
 
 system.runTimeout(() => {
   world.sendMessage(
-    "§7[Табуны и Сёдла] Присядь и нажми по лошади — откроется паспорт. Хлыст меняет аллюр, лассо ловит мобов, Рог зовёт мифических скакунов. Коновод и Шорник дают контракты. Пегас взлетает сам: сядь верхом и посмотри вверх (или нажми прыжок в воздухе).",
+    "§7[Табуны и Сёдла] Присядь и нажми по лошади — откроется паспорт. Хлыст меняет аллюр, лассо ловит мобов, Рог зовёт мифических скакунов. Коновод и Шорник дают контракты. Пегас взлетает сам: сядь верхом и посмотри вверх (или нажми прыжок в воздухе). Крикни кличку лошади в чат рядом — она прибежит.",
   );
 }, 100);

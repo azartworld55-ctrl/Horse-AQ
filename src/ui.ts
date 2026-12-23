@@ -6,6 +6,7 @@ import { openQuestMenu, questSummary, questEvent } from "./quests";
 import { openBagsMenu, bagsOf } from "./extras";
 import { grant } from "./achievements";
 import { flightStamina } from "./flight";
+import { isCold } from "./behavior";
 
 const ENCH_RU: Record<string, string> = {
   protection: "Защита",
@@ -110,6 +111,7 @@ export function openHorseMenu(player: any, h: any): void {
   const flying = h.getDynamicProperty(S.K.flight) === true;
   const stateRu = flying ? "🪽 В полёте" : rest === 2 ? "💤 Спит" : rest === 1 ? "😴 Отдыхает" : "Бодрствует";
   const wet = h.getDynamicProperty(S.K.wet) === true ? "мокрая" : "сухая";
+  const sick = isCold(h);
   const flyLine = br && br.perk === "glide" ? `\n🪽 Силы полёта: §f${flightStamina(h)}% §7(посмотри вверх верхом — взлёт, вниз — посадка)` : "";
 
   const body = [
@@ -128,6 +130,7 @@ export function openHorseMenu(player: any, h: any): void {
     `🧣 Вальтрап: §f${veltrapRu} §7| 🎒 Сумки: §f${bagsN}/27`,
     `✨ Зачарование брони: §f${armorEnchText(h)}`,
     `🛏 Состояние: §f${stateRu} §7| Шерсть: §f${wet}`,
+    sick ? "§c🤧 Простужена: дай пучок трав или поставь в тёплое стойло/костёр." : "🤧 Простуда: §fнет",
     downed ? "§c⭐ Лошадь ослаблена! Покорми её, чтобы поднять." : "",
   ]
     .filter((l) => l.length > 0)
@@ -270,6 +273,11 @@ const TRADER_OFFERS: Offer[] = [
   { name: "🍀 Клевер x2", base: 1, item: "hs:clover", count: 2 },
   { name: "🥕 Сладкая морковь x2", base: 2, item: "hs:sweet_carrot", count: 2 },
   { name: "🥣 Овсяная мешанка", base: 3, item: "hs:oat_mash", count: 1 },
+  { name: "🌱 Семена ржи x4", base: 1, item: "hs:rye_seeds", count: 4 },
+  { name: "🌱 Семена ячменя x4", base: 1, item: "hs:barley_seeds", count: 4 },
+  { name: "🌻 Семена подсолнуха x2", base: 2, item: "hs:sunflower_seeds", count: 2 },
+  { name: "🌾 Рожь x4", base: 1, item: "hs:rye", count: 4 },
+  { name: "🌾 Ячмень x4", base: 1, item: "hs:barley", count: 4 },
 ];
 
 // The market changes prices every Minecraft day (0.75x .. 1.25x of the base price).
@@ -286,10 +294,64 @@ function emeraldWord(n: number): string {
   return k === 1 ? "изумруд" : k >= 2 && k <= 4 ? "изумруда" : "изумрудов";
 }
 
+// v1.7 horse market: price grows with breed, trust, training and mythic status.
 function sellPrice(h: any): number {
   const br = breedOfEntity(h.typeId);
   const base = br ? 10 + Math.round((br.health[0] + br.health[1]) / 8) : 8;
-  return base + Math.round(S.bondOf(h)) * 2;
+  const mythic = br && br.mythical ? 12 : 0;
+  const lvl = Math.floor(S.getNum(h, S.K.xp, 0) / 10);
+  return base + Math.round(S.bondOf(h)) * 2 + mythic + Math.min(6, lvl);
+}
+
+function openSellMenu(player: any): void {
+  let horses: any[] = [];
+  try {
+    horses = player.dimension
+      .getEntities({ location: player.location, maxDistance: 12, families: ["horse"] })
+      .filter((h: any) => S.isTamed(h) && !h.hasTag("hs_downed"));
+  } catch {
+    horses = [];
+  }
+  if (horses.length === 0) {
+    player.onScreenDisplay.setActionBar("Рядом нет прирученной лошади для продажи.");
+    return;
+  }
+  const list = horses.slice(0, 12);
+  const form = new ActionFormData()
+    .title("🐴 Рынок лошадей")
+    .body("§7Коновод покупает приручённых лошадей рядом.\n§7Цена зависит от породы, доверия и прокачки. Лошадь уйдёт навсегда.");
+  for (const h of list) {
+    form.button(`🐴 ${S.entityName(h)} (${S.breedLabel(h)}) — ${sellPrice(h)} изумрудов`);
+  }
+  form.button("❌ Назад");
+  form
+    .show(player)
+    .then((res: any) => {
+      if (res.canceled) return;
+      const sel: number = res.selection;
+      system.run(() => {
+        try {
+          if (sel === list.length) {
+            openTraderMenu(player);
+            return;
+          }
+          const h = list[sel];
+          if (!h) return;
+          const price = sellPrice(h);
+          const name = S.entityName(h);
+          const br = breedOfEntity(h.typeId);
+          h.remove();
+          giveItem(player, "minecraft:emerald", price);
+          player.playSound("random.orb");
+          player.onScreenDisplay.setActionBar(`🐴 Продана лошадь «${name}» за ${price} изумрудов.`);
+          questEvent(player, "sell_breed", br ? br.id : "");
+          grant(player, "trader");
+        } catch {
+          // ignore
+        }
+      });
+    })
+    .catch(() => undefined);
 }
 
 export function openTraderMenu(player: any): void {
@@ -310,7 +372,7 @@ export function openTraderMenu(player: any): void {
     const arrow = o.cost < o.base ? "📉" : o.cost > o.base ? "📈" : "";
     form.button(`${o.name} — ${o.cost} ${emeraldWord(o.cost)} ${arrow}`.trim());
   }
-  form.button("🐴 Продать ближайшую прирученную лошадь");
+  form.button("🐴 Продать лошадь (рынок)");
   form.button("📜 Контракт");
   form.button("❌ Уйти");
 
@@ -334,23 +396,7 @@ export function openTraderMenu(player: any): void {
           }
           player.playSound("random.orb");
         } else if (sel === offers.length) {
-          const horses = player.dimension
-            .getEntities({ location: player.location, maxDistance: 8, families: ["horse"] })
-            .filter((h: any) => S.isTamed(h) && !h.hasTag("hs_downed"));
-          const h = horses[0];
-          if (!h) {
-            player.onScreenDisplay.setActionBar("Рядом нет прирученной лошади для продажи.");
-            return;
-          }
-          const price = sellPrice(h);
-          const name = S.entityName(h);
-          const br = breedOfEntity(h.typeId);
-          h.remove();
-          giveItem(player, "minecraft:emerald", price);
-          player.playSound("random.orb");
-          player.onScreenDisplay.setActionBar(`🐴 Продана лошадь «${name}» за ${price} изумрудов.`);
-          questEvent(player, "sell_breed", br ? br.id : "");
-          grant(player, "trader");
+          system.run(() => openSellMenu(player));
         } else if (sel === offers.length + 1) {
           system.run(() => openQuestMenu(player));
         }
