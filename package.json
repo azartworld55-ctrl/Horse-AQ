@@ -1,6 +1,6 @@
 {
   "name": "horse-aq",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "private": true,
   "description": "Horse-AQ - horse mod for Minecraft Bedrock 26.x (Script API 2.x)",
   "type": "module",
@@ -13,6 +13,11 @@
     "sounds:ogg": "python3 tools/wav_to_ogg.py",
     "image:ai": "python3 tools/gen_image_ai.py",
     "test:game": "npx -y @bedrock-core/bds-runner run --packs packs --all",
+    "check:ui": "node tools/check_ui.mjs",
+    "test:ui": "node --test tools/test_ui.mjs",
+    "test:bds": "bash tools/bds_smoke.sh",
+    "icons:ui": "python3 tools/gen_ui_icons.py",
+    "validate:mct": "npx -y @minecraft/creator-tools validate -i packs",
     "pack": "node tools/build.mjs && python3 tools/pack.py",
     "ci": "npm run typecheck && npm run build && npm run validate && python3 tools/pack.py"
   },

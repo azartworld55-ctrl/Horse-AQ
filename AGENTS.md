@@ -25,6 +25,12 @@
 - `python3 tools/gen_icons.py` — иконки пакетов.
 - `npm run pack` — сборка `.mcaddon` в `dist/HorseAQ-<version>.mcaddon`.
 - `npm run test:game` — GameTest в настоящем BDS без экрана (`@bedrock-core/bds-runner`); пока тестов нет — «no tests found».
+- `python3 tools/gen_ui_icons.py` — свои иконки `ui_*.png` для названий ванильных предметов в меню (16×16, в `packs/resource_pack/textures/items/`).
+- `npm run check:ui` — проверка всех форм без Minecraft: заголовки, кнопки, body, пути иконок (файл существует в RP, точный регистр, валидный PNG); пишет превью `docs/ui_preview/index.html` и `out/ui_check.json`.
+- `npm run test:ui` — headless-тесты логики (`node --test`): меню, покупка лошади с поводка, продажа лошади с вещами в сумках и при полном инвентаре. Использует фейковые `@minecraft/server` и `@minecraft/server-ui` из `tools/ui_harness/`.
+- `npm run validate:mct` — `npx -y @minecraft/creator-tools validate -i packs` (без принятия EULA; корень репозитория не проверяем — там лежат `tools/`, `src/`, `.gitignore`, которые валидатор считает лишними файлами).
+- `npm run test:bds` — `tools/bds_smoke.sh`: настоящий BDS 1.26.x с пакетами, проверка content log на ошибки скриптов. **Требует твоего согласия с Minecraft EULA.**
+- `ui-check.yml` — CI: сборка, creator-tools validate, `check:ui`, `test:ui`, артефакты. `bds.yml` — только ручной запуск (`accept_eula = true`).
 - `python3 tools/wav_to_ogg.py <файл|папка> -o packs/resource_pack/sounds/horse_aq` — WAV → OGG Vorbis без ffmpeg (нужен `pip install soundfile numpy`).
 - `python3 tools/gen_image_ai.py "prompt" --out out/ai/x.png [--pixel 64]` — черновик картинки из Pollinations (без ключа).
 - `earshot make "a horse neighs" -o out/neigh.wav` — звук по описанию (есть `horse/neigh`, `horse/trot`); затем `wav_to_ogg.py`.

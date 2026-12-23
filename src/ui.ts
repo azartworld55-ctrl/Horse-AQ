@@ -438,7 +438,8 @@ function horseValuables(h: any): { items: Valuable[]; notes: string[]; take: () 
   if (shoe) items.push({ id: shoe, n: 1 });
   const vt = Math.round(S.getNum(h, S.K.veltrap, 0));
   if (vt > 0 && vt <= S.VELTRAPS.length) items.push({ id: `hs:veltrap_${S.VELTRAPS[vt - 1]}`, n: 1 });
-  if (bagsOf(h).length > 0) notes.push("вещи из сумок");
+  // v1.9.1: bag items are real returned stacks, not a note (no item loss on sale).
+  for (const b of bagsOf(h)) items.push({ id: b.id, n: b.n });
   try {
     const raw = h.getDynamicProperty(S.K.armorEnch) as string | undefined;
     if (raw && raw !== "[]" && raw !== "") notes.push("чары брони");
@@ -886,9 +887,9 @@ export function openFarrierMenu(player: any): void {
     `§7Продаёт подковы, сёдла, броню и инструменты.\n§7Изумрудов у тебя: §a${countItem(player, "minecraft:emerald")}\n` +
     questSummary(player);
   buildForm(player, "🔨 Мастер-Шорник", body, [
-    button(`🥾 Подковы (${FARRIER_SHOES.length})`, () => openFarrierList(player, "🥾 Подковы", "🥾", FARRIER_SHOES), iconOf("hs_iron_horseshoe")),
+    button(`🥾 Подковы (${FARRIER_SHOES.length})`, () => openFarrierList(player, "🥾 Подковы", "🥾", FARRIER_SHOES), iconOf("hs:iron_horseshoe")),
     button(`🏇 Сёдла (${FARRIER_SADDLES.length})`, () => openFarrierList(player, "🏇 Сёдла", "🏇", FARRIER_SADDLES), iconOf("hs:saddle_race")),
-    button(`🛡 Конская броня (${FARRIER_ARMOR.length})`, () => openFarrierList(player, "🛡 Конская броня", "🛡", FARRIER_ARMOR), iconOf("hs_emerald_horse_armor")),
+    button(`🛡 Конская броня (${FARRIER_ARMOR.length})`, () => openFarrierList(player, "🛡 Конская броня", "🛡", FARRIER_ARMOR), iconOf("hs:emerald_horse_armor")),
     button(`🪢 Инструменты (${FARRIER_TOOLS.length})`, () => openFarrierList(player, "🪢 Инструменты", "🪢", FARRIER_TOOLS), iconOf("hs:whip")),
     button("📦 Сдать ресурсы", () => openFarrierSell(player), iconOf("hs:oats")),
     button("📜 Контракт", () => openQuestMenu(player, () => openFarrierMenu(player)), iconOf("hs:contract_book")),

@@ -1,0 +1,337 @@
+// Headless logic + UI tests for the main menu scenarios (no Minecraft needed).
+//
+// The mod code runs unchanged; only @minecraft/server and @minecraft/server-ui
+// are replaced by fakes (tools/ui_harness/mock_*.mjs). This checks our JS
+// logic, prices, item moves and form contents — NOT the real game client and
+// NOT the real Bedrock server. Real BDS checks: .github/workflows/bds.yml.
+//
+// Run: node --test tools/test_ui.mjs
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+import path from "node:path";
+import { buildHarness } from "./ui_harness/build.mjs";
+import { loadHarness, setupWorld, addOwnedHorse, invCount, inventorySnapshot, ROOT } from "./ui_harness/fixture.mjs";
+
+let H;
+test.before(async () => {
+  await buildHarness();
+  H = await loadHarness();
+});
+
+const LOG = [];
+function log(line) {
+  LOG.push(line);
+  console.log(line);
+}
+
+function clickForm(part) {
+  const p = H.__ui.last();
+  assert.ok(p, `no open form while looking for "${part}"`);
+  const idx = p.form.buttons.findIndex((b) => b.text.includes(part));
+  assert.ok(idx >= 0, `button "${part}" not found in «${p.form.title}»: ${p.form.buttons.map((b) => b.text).join(" | ")}`);
+  return idx;
+}
+
+async function answer(part) {
+  const idx = typeof part === "number" ? part : clickForm(part);
+  const f = H.__ui.last().form;
+  await H.__ui.answerOldest(idx);
+  return f;
+}
+
+function checkIconPath(icon, where) {
+  assert.equal(typeof icon, "string", `${where}: icon must be a string`);
+  assert.ok(icon.startsWith("textures/"), `${where}: icon must start with textures/: ${icon}`);
+  assert.ok(!/\.(png|jpg|tga)$/i.test(icon), `${where}: icon path must have no extension: ${icon}`);
+  const rel = `${icon}.png`;
+  const file = path.join(ROOT, "packs/resource_pack", rel);
+  assert.ok(existsSync(file), `${where}: icon file missing in RP: ${rel}`);
+  const buf = readFileSync(file);
+  assert.deepEqual([...buf.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], `${where}: ${rel} is not a PNG`);
+  assert.ok(buf.length > 33, `${where}: ${rel} is too small`);
+}
+
+// ---- Scenario A: opening menus ---------------------------------------------
+
+test("A. меню открываются: заголовки, кнопки, иконки, без ошибок", async () => {
+  log("=== A. Открытие меню ===");
+  const ws = setupWorld(H);
+  addOwnedHorse(H, ws);
+  const seenTitles = [];
+  const checkCurrent = () => {
+    const rec = H.__ui.last()?.form;
+    assert.ok(rec, "form expected");
+    seenTitles.push(rec.title);
+    assert.ok(typeof rec.title === "string" && rec.title.trim().length > 0, "empty title");
+    assert.ok(rec.title.length <= 64, `title too long: ${rec.title}`);
+    assert.ok(!/undefined|NaN|\[object Object\]/.test(rec.title), `bad title: ${rec.title}`);
+    assert.ok(!/undefined|NaN|\[object Object\]/.test(rec.body ?? ""), `bad body in «${rec.title}»`);
+    assert.ok(rec.buttons.length > 0, `no buttons in «${rec.title}»`);
+    for (const b of rec.buttons) {
+      assert.ok(b.text.trim().length > 0, `empty button in «${rec.title}»`);
+      assert.ok(!/undefined|NaN|\[object Object\]/.test(b.text), `bad button text: ${b.text}`);
+      if (b.icon !== undefined) checkIconPath(b.icon, `«${rec.title}» / ${b.text}`);
+    }
+  };
+
+  // Passport + submenus
+  H.openHorseMenu(ws.player, ws.horse);
+  checkCurrent();
+  await answer("Управление");
+  checkCurrent();
+  await answer("← Назад");
+  checkCurrent();
+  await answer("Снаряжение и уход");
+  checkCurrent();
+  await answer("Сумки");
+  checkCurrent();
+  await answer("← Назад");
+  await answer("← Назад");
+  await answer("Мозг и табун");
+  checkCurrent();
+  await answer("← Назад");
+  await H.__ui.answerOldest(undefined);
+
+  // Trader, farrier, scroll, quests, achievements, cart
+  const ws2 = setupWorld(H);
+  addOwnedHorse(H, ws2);
+  H.openTraderMenu(ws2.player);
+  checkCurrent();
+  await answer("Купить с поводка");
+  checkCurrent();
+  await answer("← Назад");
+  await answer("Призвать породу");
+  checkCurrent();
+  await answer("← Назад");
+  await answer("Корма и семена");
+  checkCurrent();
+  await answer("← Назад");
+  await answer("Продать лошадь");
+  checkCurrent();
+  await answer("← Назад");
+  await answer("Контракт");
+  checkCurrent();
+  await answer("← Назад");
+  await H.__ui.answerOldest(undefined);
+
+  H.openFarrierMenu(ws2.player);
+  checkCurrent();
+  for (const part of ["Подковы", "Сёдла", "Конская броня", "Инструменты"]) {
+    await answer(part);
+    checkCurrent();
+    await answer("← Назад");
+    checkCurrent();
+  }
+  await answer("Сдать ресурсы");
+  checkCurrent();
+  await answer("← Назад");
+  await H.__ui.answerOldest(undefined);
+
+  H.showScroll(ws2.player);
+  checkCurrent();
+  await answer("Все рядом");
+  checkCurrent();
+  await answer("🐴 Ветер");
+  checkCurrent();
+  await answer("Открыть паспорт");
+  checkCurrent();
+  await H.__ui.answerOldest(undefined);
+
+  H.openNameBookMenu(ws2.player);
+  checkCurrent();
+  await answer("Достижения");
+  checkCurrent();
+  await answer("← Назад");
+  await H.__ui.answerOldest(undefined);
+
+  for (const must of ["📋 Паспорт лошади", "🏇 Управление", "🧰 Снаряжение и уход", "🧠 Мозг и табун", "🧳 Бродячий Коновод", "🥚 Призвать породу", "🌾 Корма и семена", "💰 Продать лошадь", "🔨 Мастер-Шорник", "📜 Свиток лошадей", "🐴 Карточка лошади", "🏆 Достижения", "📜 Контракты конюшни"]) {
+    assert.ok(seenTitles.some((t) => t.startsWith(must)), `menu not opened: ${must}`);
+  }
+  assert.equal(H.errorTotal(), 0, `caught errors: ${H.recentErrors().join(" | ")}`);
+  log(`OK: открыто форм ${seenTitles.length}; заголовки, кнопки и иконки проверены; ошибок мода: 0`);
+});
+
+// ---- Scenario B: buying a horse on a lead --------------------------------
+
+test("B. покупка лошади с поводка: оплата, поводок, состояние лошади", async () => {
+  log("=== B. Покупка лошади с поводка ===");
+  const ws = setupWorld(H, { emeralds: 100 });
+  const lot = ws.lot[0];
+  H.state.setNum(lot, H.state.K.name, "Буран");
+  const horseName = lot.nameTag;
+  lot.nameTag = "Буран";
+  assert.ok(lot.hasTag("hs_lead"), "fixture: lot horse must be on the trader lead");
+  assert.equal(H.state.isTamed(lot), false, "fixture: lot horse must be wild before purchase");
+
+  const price = H.ai.priceBreakdown(lot).total;
+  const before = invCount(ws.player, "minecraft:emerald");
+  log(`Цена лошади по расчёту: ${price}; изумрудов до покупки: ${before}`);
+
+  H.openTraderMenu(ws.player);
+  await answer("Купить с поводка");
+  const lotForm = H.__ui.last().form;
+  assert.ok(lotForm.buttons.length >= 2, "lot list must show horses and Back");
+  log(`Список лотов: ${lotForm.buttons.map((b) => b.text).join(" | ")}`);
+  await answer(0); // first lot horse
+  const deal = H.__ui.last().form;
+  assert.ok(deal.title.includes("Купить:"), `deal title: ${deal.title}`);
+  assert.ok(deal.body.includes("Лошадь станет твоей"), "deal body must explain the purchase");
+  log(`Экран сделки: «${deal.title}» / ${deal.buttons[0].text}`);
+
+  await answer("✅ Купить за");
+  const after = invCount(ws.player, "minecraft:emerald");
+  assert.equal(after, before - price, "emeralds must be taken exactly once (price)");
+  log(`Изумруды после покупки: ${after} (списано ${before - after})`);
+
+  // The same entity stays in the world and becomes the player's horse.
+  assert.equal(lot.id, ws.lot[0].id, "the bought horse must keep its entity id");
+  assert.equal(lot.isValid, true, "the bought horse must stay in the world");
+  assert.ok(lot._events.includes("hs:on_tame"), "hs:on_tame event must be sent");
+  assert.ok(lot.getComponent("minecraft:is_tamed"), "minecraft:is_tamed component must be active after hs:on_tame");
+  assert.equal(H.state.isTamed(lot), true, "bought horse must be tamed");
+  assert.equal(lot.getDynamicProperty(H.state.K.tamed), true, "hs:tamed property must be set");
+  assert.equal(lot.getDynamicProperty(H.state.K.owner), ws.player.id, "owner must be the buyer");
+  assert.equal(lot.getDynamicProperty(H.state.K.trader), undefined, "hs:trader must be cleared");
+  assert.equal(lot.getDynamicProperty(H.state.K.herdLeader), undefined, "hs:herd_leader must be cleared");
+  assert.equal(lot.hasTag("hs_lead"), false, "hs_lead tag must be removed");
+  assert.equal(lot.hasTag("hs_herd"), false, "hs_herd tag must be removed");
+  assert.ok(H.state.bondOf(lot) >= 1, "trust must be at least 1 star");
+  assert.equal(H.ai.moodOf(lot), "calm", "mood must become calm");
+  assert.equal(lot.nameTag, "Буран", "horse name must be kept");
+  assert.equal(lot.getDynamicProperty(H.state.K.name), "Буран", "saved name must be kept");
+  assert.ok(H.__mock.actionBars.some((a) => a.text.includes("Куплена лошадь")), "action bar must confirm the purchase");
+
+  // The re-opened lots list must no longer offer the bought horse.
+  const next = H.__ui.last()?.form;
+  assert.ok(next && next.title.includes("Купить с поводка"), "lot list must re-open after purchase");
+  const offered = next.buttons.filter((b) => b.text.includes("Шайр") || b.text.includes(price + " изумруд"));
+  log(`Лотов в списке после покупки: кнопок ${next.buttons.length}, первая: ${next.buttons[0].text}`);
+  assert.equal(next.buttons.filter((b) => b.text.startsWith("🐴")).length, 1, "only the other lot horse must remain");
+  void offered;
+  await H.__ui.answerOldest(undefined);
+
+  // Not enough emeralds: nothing is taken, horse stays with the trader.
+  const ws2 = setupWorld(H, { emeralds: 0 });
+  const lot2 = ws2.lot[0];
+  H.state.setNum(lot2, H.state.K.trust, 1);
+  H.openTraderMenu(ws2.player);
+  await answer("Купить с поводка");
+  await answer(0);
+  await answer("✅ Купить за");
+  assert.equal(invCount(ws2.player, "minecraft:emerald"), 0, "no emeralds must appear");
+  assert.equal(lot2.getDynamicProperty(H.state.K.trader), "trader1", "unbought horse must stay with the trader");
+  assert.ok(lot2.hasTag("hs_lead"), "unbought horse must stay on the lead");
+  assert.equal(H.state.isTamed(lot2), false, "unbought horse must stay wild");
+  assert.ok(H.__mock.actionBars.some((a) => a.text.includes("Недостаточно изумрудов")), "action bar must say not enough emeralds");
+  if (H.__ui.hasPending()) await H.__ui.answerOldest(undefined);
+
+  assert.equal(H.errorTotal(), 0, `caught errors: ${H.recentErrors().join(" | ")}`);
+  log("OK: оплата списана один раз, поводок снят (hs_lead), лошадь приручена и принадлежит игроку; при нехватке изумрудов покупки нет; ошибок мода: 0");
+});
+
+// ---- Scenario C: selling a horse that has items in the bags ---------------
+
+const EXPECTED_RETURNS = {
+  "hs:saddle_pack": 1,
+  "minecraft:emerald": 5, // bags
+  "hs:oats": 15, // 5 in horse inventory + 10 in bags
+  "minecraft:saddle": 1,
+  "hs:clover": 4, // bags
+  "hs:iron_horseshoe": 1,
+  "hs:veltrap_orange": 1, // veltrap index 2 = orange
+};
+
+function sumMaps(...maps) {
+  const out = {};
+  for (const m of maps) for (const [k, v] of Object.entries(m)) out[k] = (out[k] ?? 0) + v;
+  return out;
+}
+
+function dropsMap() {
+  const out = {};
+  for (const d of H.__mock.drops) out[d.typeId] = (out[d.typeId] ?? 0) + d.amount;
+  return out;
+}
+
+test("C1. продажа лошади с вещами в сумках: вещи возвращаются, без потерь и дупов", async () => {
+  log("=== C1. Продажа лошади с вещами (инвентарь со свободным местом) ===");
+  const ws = setupWorld(H, { emeralds: 100 });
+  const horse = addOwnedHorse(H, ws);
+  horse.setDynamicProperty(H.state.K.armorEnch, JSON.stringify([{ id: "protection", lvl: 2 }]));
+  const playerBefore = inventorySnapshot(ws.player);
+  const bagsBefore = JSON.parse(horse.getDynamicProperty(H.state.K.bags));
+  log(`Сумки лошади: ${bagsBefore.map((b) => `${b.id} x${b.n}`).join(", ")}`);
+  log(`Инвентарь лошади: ${horse._inv.slots.filter(Boolean).map((s) => `${s.typeId} x${s.amount}`).join(", ")}`);
+  const price = H.ai.priceBreakdown(horse).total;
+
+  H.openTraderMenu(ws.player);
+  await answer("Продать лошадь");
+  const list = H.__ui.last().form;
+  log(`Список продажи: ${list.buttons.map((b) => b.text).join(" | ")}`);
+  await answer("🐴 Ветер");
+  const deal = H.__ui.last().form;
+  assert.ok(deal.title.includes("Продать:"), `deal title: ${deal.title}`);
+  assert.ok(deal.body.includes("⚠ С лошади будут сняты и возвращены тебе"), "deal must warn that valuables are returned");
+  assert.ok(deal.body.includes("чары брони"), "deal must mention armor enchantments");
+  for (const must of ["Овёс", "Седло", "Вьючное седло", "Железная подкова", "Вальтрап", "Клевер", "Изумруд"]) {
+    assert.ok(deal.body.includes(must), `deal warning must list «${must}»: ${deal.body}`);
+  }
+  log(`Предупреждение в сделке: ${deal.body.slice(deal.body.indexOf("⚠")).split("\n")[0]}`);
+
+  await answer("✅ Продать за");
+  assert.equal(horse.isValid, false, "sold horse must be removed");
+  assert.equal(ws.horse._props.has(H.state.K.bags), false, "bags must be cleared on the sold horse");
+  assert.equal(horse.getDynamicProperty(H.state.K.shoe), undefined, "horseshoe must be cleared");
+  assert.equal(horse.getDynamicProperty(H.state.K.veltrap), undefined, "veltrap must be cleared");
+  assert.equal(horse.getDynamicProperty(H.state.K.armorEnch), undefined, "armor enchants must be cleared");
+
+  const playerAfter = inventorySnapshot(ws.player);
+  const drops = dropsMap();
+  log(`Инвентарь игрока после продажи: ${Object.entries(playerAfter).map(([k, v]) => `${k} x${v}`).join(", ")}`);
+  log(`Выброшено на землю: ${Object.keys(drops).length === 0 ? "ничего" : JSON.stringify(drops)}`);
+
+  const expected = sumMaps(playerBefore, EXPECTED_RETURNS, { "minecraft:emerald": price });
+  assert.deepEqual(sumMaps(playerAfter, drops), expected, "player + drops must equal old inventory + returned valuables + sale price");
+  assert.deepEqual(drops, {}, "with free space nothing must be dropped");
+  assert.ok(H.__mock.actionBars.some((a) => a.text.includes("Вещи возвращены")), "action bar must confirm the sale");
+  await H.__ui.answerOldest(undefined);
+
+  assert.equal(H.errorTotal(), 0, `caught errors: ${H.recentErrors().join(" | ")}`);
+  log(`OK: цена ${price}; все ${Object.values(EXPECTED_RETURNS).reduce((a, b) => a + b, 0)} предметов с лошади и изумруды вернулись игроку ровно один раз; ошибок мода: 0`);
+});
+
+test("C2. продажа при полном инвентаре: лишнее падает на землю, ничего не теряется", async () => {
+  log("=== C2. Продажа лошади при полном инвентаре ===");
+  const fill = [];
+  for (let i = 0; i < 27; i++) fill.push([`test:full_${i}`, 64]);
+  const ws = setupWorld(H, { emeralds: 100 });
+  const pInv = ws.player.getComponent("minecraft:inventory").container;
+  for (let i = 0; i < 27; i++) pInv.setItem(i, new H.ItemStack(`test:full_${i}`, 64));
+  const horse = addOwnedHorse(H, ws);
+  const playerBefore = inventorySnapshot(ws.player);
+  const price = H.ai.priceBreakdown(horse).total;
+
+  H.openTraderMenu(ws.player);
+  await answer("Продать лошадь");
+  await answer("🐴 Ветер");
+  await answer("✅ Продать за");
+
+  assert.equal(horse.isValid, false, "sold horse must be removed");
+  const playerAfter = inventorySnapshot(ws.player);
+  const drops = dropsMap();
+  log(`Выброшено на землю: ${Object.entries(drops).map(([k, v]) => `${k} x${v}`).join(", ")}`);
+  const expected = sumMaps(playerBefore, EXPECTED_RETURNS, { "minecraft:emerald": price });
+  assert.deepEqual(sumMaps(playerAfter, drops), expected, "full inventory: player + drops must equal old inventory + valuables + price (no loss, no dup)");
+  assert.ok((drops["hs:saddle_pack"] ?? 0) >= 1, "overflow valuables must drop on the ground");
+  assert.ok((drops["minecraft:emerald"] ?? 0) === price + 5, "sale emeralds and bag emeralds must drop on the ground when inventory is full");
+  assert.ok(H.__mock.actionBars.some((a) => a.text.includes("Инвентарь полон")), "player must be told about the drop");
+  await H.__ui.answerOldest(undefined);
+
+  assert.equal(H.errorTotal(), 0, `caught errors: ${H.recentErrors().join(" | ")}`);
+  log(`OK: цена ${price}; при полном инвентаре ${Object.values(drops).reduce((a, b) => a + b, 0)} предметов упали на землю и учтены; потерь и дупов нет; ошибок мода: 0`);
+});
+
+test.after(() => {
+  console.log(`\nИтого строк лога: ${LOG.length}; перехваченных ошибок мода: ${H ? H.errorTotal() : "n/a"}`);
+});

@@ -1,6 +1,6 @@
 # Horse-AQ — «Табуны и Сёдла»
 
-Мод на лошадей для Minecraft Bedrock Edition 26.x (Script API 2.x, неймспейс `hs`). Версия 1.9.0.
+Мод на лошадей для Minecraft Bedrock Edition 26.x (Script API 2.x, неймспейс `hs`). Версия 1.9.1.
 
 - 14 пород: 10 обычных + 4 мифических (единорог, пегас, инфернальный скакун, лунный фантом).
 - Умный ИИ (v1.8 «Масштабное обновление ИИ»): мозг с очками приоритета и гистерезисом, LOD (ближние/средние/дальние), табуны с построением и передачей лидерства, спор за кормушку.
@@ -28,7 +28,20 @@
 ```bash
 npm ci
 python3 tools/gen_breeds.py   # ассеты из src/breeds.json
-npm run ci                    # typecheck, build, validate, pack -> dist/HorseAQ-1.9.0.mcaddon
+python3 tools/gen_ui_icons.py # иконки меню ui_*.png в RP
+npm run ci                    # typecheck, build, validate, pack -> dist/HorseAQ-1.9.1.mcaddon
 ```
+
+## Автопроверки
+
+```bash
+npm run check:ui     # меню, кнопки, иконки в RP + docs/ui_preview/index.html
+npm run test:ui      # headless-тесты: меню, покупка с поводка, продажа с сумками
+npm run validate:mct # npx -y @minecraft/creator-tools validate -i packs
+npm run test:bds     # дымовой прогон на реальном BDS 1.26.x (нужно согласие с EULA)
+```
+
+- `docs/ui_preview/index.html` — превью основных экранов меню с настоящими иконками (открывается в браузере телефона, интернет не нужен).
+- GitHub Actions: `ui-check.yml` — сборка, `creator-tools validate`, проверка меню и тесты (артефакт `ui-preview-and-logs`); `bds.yml` — ручной запуск BDS, работает только после твоего подтверждения EULA.
 
 Подробности и правила — в `AGENTS.md`.

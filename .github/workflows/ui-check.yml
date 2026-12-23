@@ -1,0 +1,65 @@
+name: ui-check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Pillow
+        run: python3 -m pip install --quiet pillow
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Regenerate UI icons (own pixel art in RP)
+        run: python3 tools/gen_ui_icons.py
+
+      - name: Build script bundle
+        run: npm run build
+
+      - name: Minecraft Creator Tools validate (no EULA accepted automatically)
+        run: |
+          mkdir -p out/test-logs
+          npx -y @minecraft/creator-tools validate -i packs --json > out/test-logs/mct-validate.json
+          node -e '
+            const j = JSON.parse(require("fs").readFileSync("out/test-logs/mct-validate.json", "utf8"));
+            const errs = j.errors ?? 0;
+            const warns = j.warnings ?? 0;
+            console.log(`creator-tools validate: errors=${errs}, warnings=${warns} (suite: main, folder: packs)`);
+          '
+
+      - name: UI static + headless form check (titles, buttons, icons in RP)
+        run: |
+          mkdir -p out/test-logs
+          node tools/check_ui.mjs 2>&1 | tee out/test-logs/ui_check.log
+
+      - name: Headless logic tests (menus, buy on lead, sell with bags)
+        run: |
+          mkdir -p out/test-logs
+          node --test tools/test_ui.mjs 2>&1 | tee out/test-logs/ui_tests.log
+
+      - name: Upload UI preview and test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-preview-and-logs
+          path: |
+            docs/ui_preview/
+            out/test-logs/
+            out/ui_check.json

@@ -104,15 +104,17 @@ const ICON_IDS: Record<string, string> = {
   "hs:copper_horse_armor": "hs_copper_horse_armor",
   "hs:emerald_horse_armor": "hs_emerald_horse_armor",
   "hs:netherite_horse_armor": "hs_netherite_horse_armor",
-  "minecraft:emerald": "emerald",
-  "minecraft:apple": "apple",
-  "minecraft:golden_apple": "golden_apple",
-  "minecraft:golden_carrot": "golden_carrot",
-  "minecraft:carrot": "carrot",
-  "minecraft:bread": "bread",
-  "minecraft:wheat": "wheat",
-  "minecraft:leather": "leather",
-  "minecraft:saddle": "saddle",
+  // v1.9.1: own icons in RP (tools/gen_ui_icons.py) so every UI icon path
+  // exists in packs/resource_pack/textures/items/.
+  "minecraft:emerald": "ui_emerald",
+  "minecraft:apple": "ui_apple",
+  "minecraft:golden_apple": "ui_golden_apple",
+  "minecraft:golden_carrot": "ui_golden_carrot",
+  "minecraft:carrot": "ui_carrot",
+  "minecraft:bread": "ui_bread",
+  "minecraft:wheat": "ui_wheat",
+  "minecraft:leather": "ui_leather",
+  "minecraft:saddle": "ui_saddle",
 };
 
 export function iconOf(typeId: string): string | undefined {

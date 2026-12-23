@@ -1,0 +1,54 @@
+name: bds
+
+# Optional, manual-only workflow: boots a real Linux Bedrock Dedicated Server
+# (BDS 26.x) with the packs and checks the content log for script errors.
+#
+# EULA: running BDS means accepting the Minecraft End User License Agreement
+# (https://www.minecraft.net/eula). You must confirm it yourself: the job runs
+# only when you start this workflow manually and set accept_eula = true.
+# Nothing accepts the EULA automatically, and this workflow does not run on
+# push or pull_request.
+
+on:
+  workflow_dispatch:
+    inputs:
+      accept_eula:
+        description: "I confirm the Minecraft EULA (https://www.minecraft.net/eula) and allow BDS to run"
+        type: boolean
+        required: true
+        default: false
+
+jobs:
+  bds:
+    if: github.event.inputs.accept_eula == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build script bundle
+        run: npm run build
+
+      - name: BDS smoke (real server, no client; GameTest mode)
+        run: bash tools/bds_smoke.sh
+
+      # Note: a bedrock-protocol mini-bot was tried locally. It joined BDS
+      # 1.26.0.2 in offline mode and chat worked, but slash commands
+      # (/scriptevent, /say) got no reply, so the bot is NOT part of CI.
+
+      - name: Upload BDS logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bds-logs
+          path: |
+            out/test-logs/
+            .bds/logs/
